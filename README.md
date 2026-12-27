@@ -39,7 +39,7 @@ It reads `.env` if that file exists.
 
 You do not need a database, because nothing is saved. The free plan sleeps after 15 quiet minutes, so the first visit can take about a minute. The daily AI limit is shared by all visitors and starts again when the app restarts. The limit for each visitor is off on Render until we have checked how Render passes on addresses.
 
-> The Docker and Render files have not been tested yet.
+> The Docker setup is tested on every change. Render has not been tested yet.
 
 ## Run it on AWS
 
