@@ -34,8 +34,8 @@ It reads `.env` if that file exists.
 
 1. Put your copy of this project on GitHub.
 2. In Render, choose **New > Blueprint** and select it. Render reads `render.yaml`.
-3. Fill in the AI settings, or leave them empty.
-4. Open the address Render gives you.
+3. Tap **Apply**, wait until it is live, and open the address Render gives you.
+4. To turn on AI, open the service, choose **Environment**, and add `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL`.
 
 You do not need a database, because nothing is saved. The free plan sleeps after 15 quiet minutes, so the first visit can take about a minute. The daily AI limit is shared by all visitors and starts again when the app restarts. The limit for each visitor is off on Render until we have checked how Render passes on addresses.
 

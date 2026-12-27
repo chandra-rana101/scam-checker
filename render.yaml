@@ -5,13 +5,8 @@ services:
     plan: free
     healthCheckPath: /healthz
     envVars:
-      # Render asks for these. Leave them empty to run without AI.
-      - key: AI_BASE_URL
-        sync: false
-      - key: AI_API_KEY
-        sync: false
-      - key: AI_MODEL
-        sync: false
+      # To turn on AI, add AI_BASE_URL, AI_API_KEY and AI_MODEL later in the
+      # Render dashboard, under Environment. Never write the key in this file.
       - key: AI_DAILY_LIMIT
         value: "100"
       # Off until we have checked how Render passes on the visitor's address.
