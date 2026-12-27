@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Is this a scam?</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <h1>Is this a scam?</h1>
+  <p>Paste a suspicious message or link. You will see the risk and the reasons.</p>
+
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+  {% if result %}
+  <section class="result {{ result.risk.split()[0]|lower }}" role="status" lang="{{ answer.code }}" dir="{{ answer.dir }}">
+    <h2>{{ answer.risk }}</h2>
+    {% if answer.reasons %}
+    <ul>{% for reason in answer.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+    {% endif %}
+    <p>{{ answer.advice }}</p>
+    {% if result.ai in ("visitor_limit", "daily_limit") %}<p lang="en" dir="ltr">{{ "You have used your AI checks for today" if result.ai == "visitor_limit" else "Today's AI checks are finished" }}, so we used fixed rules only. This result is less complete.</p>{% elif result.ai not in ("off", "used", "not_needed") %}<p>The AI check did not work this time, so we used fixed rules only.</p>{% endif %}
+    {% if not answer.checked %}<p lang="en" dir="ltr" class="hint">This translation has not been checked by a native speaker yet.</p>{% endif %}
+    <p lang="en" dir="ltr"><a href="https://wa.me/?text={{ share }}" rel="noreferrer">Share this warning on WhatsApp</a></p>
+  </section>
+  {% if cleaned %}
+  <details>
+    <summary>Your message with private details removed</summary>
+    <pre>{{ cleaned }}</pre>
+    <p>We can miss some names and addresses.</p>
+  </details>
+  {% endif %}
+  {% endif %}
+
+  <form method="post" action="/">
+    <label for="message">Message or link</label>
+    <p class="hint">Do not paste passwords, PINs, OTPs or card numbers.</p>
+    <textarea id="message" name="message" rows="6" maxlength="{{ max_letters }}"></textarea>
+    <fieldset>
+      <legend>Was it a phone call? Tick what happened</legend>
+      {% for name, _, _ in rules %}
+      <label><input type="checkbox" name="happened" value="{{ name }}"> {{ en.reasons[name] }}</label>
+      {% endfor %}
+    </fieldset>
+    <label for="language">Answer in</label>
+    <select id="language" name="language">
+      <option value="">Same language as the message</option>
+      {% for code, texts in languages.items() %}<option value="{{ code }}">{{ texts.name }}</option>
+      {% endfor %}
+    </select>
+    <button>Check</button>
+  </form>
+
+  {% set help = languages[answer.code] if answer else en %}
+  <details class="help" dir="{{ help.dir }}">
+    <summary>{{ help.help_title }}</summary>
+    <ol>{% for step in help.help %}<li>{{ step }}</li>{% endfor %}</ol>
+  </details>
+
+  <p class="hint">We do not save your message.{% if ai_on %} We remove the private details we can find, then an AI service reads the rest.{% endif %} This tool can be wrong.</p>
+</main>
+</body>
+</html>

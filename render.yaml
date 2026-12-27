@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: scam-checker
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      # Render asks for these. Leave them empty to run without AI.
+      - key: AI_BASE_URL
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        sync: false
+      - key: AI_DAILY_LIMIT
+        value: "100"
+      # Off until we have checked how Render passes on the visitor's address.
+      # A wrong TRUSTED_PROXIES would make all visitors share one limit.
+      - key: AI_VISITOR_LIMIT
+        value: "0"

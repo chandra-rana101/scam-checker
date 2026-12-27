@@ -1,0 +1,13 @@
+# Secrets and settings must never reach GitHub
+.env
+*.tfvars
+!example.tfvars
+*.tfstate*
+.terraform/
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/

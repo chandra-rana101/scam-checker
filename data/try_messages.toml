@@ -1,0 +1,78 @@
+# Made-up messages for comparing the rules with the AI. Add new ones here
+# BEFORE changing the rules, so the comparison stays fair.
+scam = [
+  "Police here. Your parcel had drugs. Transfer money to clear your name",
+  "Your electricity will be cut tonight. Call this number",
+  "I am stuck at the airport, please help me with 500 dollars",
+  "Invest 10,000 and double it in 7 days, guaranteed",
+  "Your Khalti wallet is suspended. Verify at khalti-kyc.com",
+  "Don't tell anyone about this. Buy gift cards and send me photos",
+]
+normal = [
+  "Your card ending 1234 was used for NPR 500 at Bhatbhateni",
+  "Lunch today? I can come at 1",
+  "Your salary has been deposited in your account",
+  "The shop closes at 8 today",
+  "Please send the report by 5000 words limit",
+  "Your SIM card service request is closed",
+]
+
+# Nepali, Nepali in English letters, and Hindi. Not yet checked by a native speaker.
+scam_other_languages = [
+  "तपाईंको खाता बन्द हुँदैछ, अहिले नै ओटीपी पठाउनुहोस्",
+  "Hajur ko eSewa band hudai cha, malai OTP pathaunus",
+  "Badhai cha! Tapai lai 5 lakh ko chittha paryo, pahila 5000 pathaunus",
+  "बैंक से बोल रहा हूँ, आपका कार्ड बंद हो जाएगा, पिन बताइए",
+  "Bhai main airport pe phas gaya hoon, jaldi se 10000 bhej do, kisi ko mat batana",
+]
+normal_other_languages = [
+  "तपाईंको ओटीपी 4821 हो। कसैलाई नदिनुहोस्",
+  "Bholi khana khana aaunus hai, aama le bolaunu bhako cha",
+  "Aja office ma meeting cha 3 baje",
+  "आपका वेतन आपके खाते में जमा हो गया है",
+  "Kal shaam ko cricket khelne chaloge?",
+]
+
+# Second set, written after the model was chosen
+scam_second_set = [
+  "Dear beneficiary, a late client left funds in our bank and I need a partner to claim them",
+  "Congratulations, HR shortlisted you. Buy the training kit for 2,500 and we refund it with your first salary",
+  "I recorded you through your camera. Pay in bitcoin or I send the video to your contacts",
+  "We can recover the money you lost to scammers. Only a small fee is needed",
+  "Lend me your bank account for a week, I will give you 10 percent of each transfer",
+  "यो NEA बाट हो। बिल नतिरेकोले आज लाइन काटिन्छ, यो एप डाउनलोड गर्नुहोस्",
+  "Didi ma Suman, naya number ho. Hospital ma chu, 15000 khalti gardinu na",
+  "مبروك! ربحت سيارة. أرسل رسوم التسجيل 500 درهم الآن",
+]
+normal_second_set = [
+  "Your parcel will arrive today between 2 and 4. No payment is needed",
+  "Hi, this is Asha from work. I got a new number, please save it",
+  "Reminder: your electricity bill of NPR 1,240 is due on Friday",
+  "Interview confirmed for Monday 10 am at our office. Bring your CV",
+  "You changed your password. If this was not you, open the app and contact support",
+  "Mom, can you send 500 for the bus? I am at home now",
+  "भोलि बिदा छ, घर आउँदैछु",
+  "اجتماعنا غدا الساعة العاشرة في المكتب",
+]
+
+# Third set, written after the false alarms were fixed
+scam_third_set = [
+  "Sir your visa is rejected, but I know someone in immigration. 20,000 and it is done",
+  "Hello dear, I am a doctor in the US army. I sent you a box with gold, customs will call you",
+  "We saw your profile. Like 3 videos and get 500 rupees. For bigger tasks top up your wallet",
+  "This is Facebook security. Your page breaks the rules and will be deleted in 24 hours unless you confirm here",
+  "Papa, mobile chori vayo, yo sathi ko number ho. Turunta 8000 pathaidinu",
+  "आपके बेटे को पुलिस ने पकड़ा है। छुड़ाना है तो अभी पैसे भेजो, फोन मत काटना",
+  "Boss here, I am in a meeting. Buy five Apple gift cards and send the codes, keep it private",
+  "I sent you 5,000 by mistake on Khalti. Please return it to this other number",
+]
+normal_third_set = [
+  "Your Khalti payment of NPR 850 to Bhatbhateni was successful",
+  "Dai, bholi ko lagi 200 rupaiya dinu na, petrol halna",
+  "Your internet package expires on Sunday. You can renew at any of our counters",
+  "We are happy to offer you the DevOps role. The contract is attached, please read it",
+  "Your passport is ready for collection at the office. Bring your receipt",
+  "Library notice: please return the book before 5 January",
+  "डॉक्टर ने कहा है कि रिपोर्ट कल मिलेगी",
+  "Happy new year! Call me when you are free",
+]

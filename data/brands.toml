@@ -1,0 +1,71 @@
+# REAL websites only. A link that uses a brand's name but is not on its list
+# gets a warning, so new fake sites are caught without listing them.
+#
+# inside = true   also match the name inside a longer word (esewagift.com)
+# inside = false  only match the whole word, for short names
+
+[[brand]]
+name = "eSewa"
+words = ["esewa"]
+inside = true
+domains = ["esewa.com.np"]
+
+[[brand]]
+name = "Khalti"
+words = ["khalti"]
+inside = true
+domains = ["khalti.com"]
+
+[[brand]]
+name = "connectIPS"
+words = ["connectips"]
+inside = true
+domains = ["connectips.com"]
+
+[[brand]]
+name = "NIC Asia Bank"
+words = ["nicasia", "nicasiabank"]
+inside = true
+domains = ["nicasiabank.com"]
+
+[[brand]]
+name = "Global IME Bank"
+words = ["globalime", "globalimebank"]
+inside = true
+domains = ["globalimebank.com"]
+
+[[brand]]
+name = "Ncell"
+words = ["ncell"]
+inside = false
+domains = ["ncell.com.np"]
+
+[[brand]]
+name = "Daraz"
+words = ["daraz"]
+inside = false
+domains = ["daraz.com.np", "daraz.com", "daraz.pk", "daraz.lk", "daraz.com.bd"]
+
+[[brand]]
+name = "Emirates NBD"
+words = ["emiratesnbd"]
+inside = true
+domains = ["emiratesnbd.com"]
+
+[[brand]]
+name = "ADCB"
+words = ["adcb"]
+inside = false
+domains = ["adcb.com"]
+
+[[brand]]
+name = "e& (Etisalat)"
+words = ["etisalat"]
+inside = true
+domains = ["etisalat.ae", "eand.ae", "eand.com"]
+
+[[brand]]
+name = "Dubai Police"
+words = ["dubaipolice"]
+inside = true
+domains = ["dubaipolice.gov.ae"]

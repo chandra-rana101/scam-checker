@@ -1,0 +1,37 @@
+name = "English"
+dir = "ltr"
+checked = true
+help_title = "I already paid or shared a code"
+help = [
+  "Call your bank or wallet now, using the number on your card or its official app. Ask them to block your account.",
+  "Change your password and PIN.",
+  "If you installed an app they asked for, turn off the internet and remove the app.",
+  "Keep screenshots, numbers and receipts.",
+  "Report it to the police. In Nepal: cyberbureau@nepalpolice.gov.np",
+]
+[risk]
+"HIGH RISK" = "High risk"
+"BE CAREFUL" = "Be careful"
+"NO WARNING SIGNS FOUND" = "No warning signs found"
+"COULD NOT CHECK" = "Could not check"
+[advice]
+"HIGH RISK" = "Do not reply, pay, or open the link. Call the company on the number from its official website or your bank card."
+"BE CAREFUL" = "Do not act yet. Call the company or person on a number you already know."
+"NO WARNING SIGNS FOUND" = "This does not mean it is safe. Never share an OTP, PIN or password."
+"COULD NOT CHECK" = "We could not understand this well enough to check it fully. This does not mean it is safe. Never share an OTP, PIN or password."
+[reasons]
+asks_for_secret = "Asks for a secret code such as an OTP or PIN"
+remote_access = "Asks you to install an app or share your screen, which can give them control"
+pay_first = "Asks you to pay money first"
+asks_for_money = "Asks you to send money"
+account_threat = "Says your account, card or service will be stopped"
+too_good = "Promises a prize or easy money"
+new_number = "Claims to be someone you know with a new number"
+urgency = "Tries to rush you"
+other_trick = "Shows another sign of a scam"
+copied_brand = "Uses the name {brand}, but is not an official website we know"
+broken_link = "Contains a link we could not read"
+hidden_address = "The link hides its real address behind an @ sign"
+ip_address = "The link uses numbers instead of a website name"
+fake_letters = "The link uses letters that imitate English ones"
+short_link = "A short link hides where it really goes"

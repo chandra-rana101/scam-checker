@@ -1,0 +1,22 @@
+:root { color-scheme: light; --ink: #1c2430; --line: #c9d1db; --blue: #1f4e8c; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #f5f7fa; color: var(--ink); font: 17px/1.5 system-ui, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { margin: 0 0 4px; font-size: 30px; }
+h2 { margin: 0 0 8px; font-size: 24px; }
+form, details, .result, .error { margin: 20px 0; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+form > label { font-weight: 600; }
+select { width: 100%; margin: 4px 0 16px; padding: 12px; border: 1px solid #8a95a5; border-radius: 8px; background: #fff; font: inherit; }
+.hint { margin: 4px 0 8px; color: #566173; font-size: 15px; }
+textarea { width: 100%; padding: 12px; border: 1px solid #8a95a5; border-radius: 8px; font: inherit; }
+fieldset { margin: 16px 0; padding: 0; border: 0; }
+legend { font-weight: 600; }
+fieldset label { display: block; padding: 8px 0; }
+input[type=checkbox] { width: 20px; height: 20px; margin-right: 8px; vertical-align: middle; }
+button { width: 100%; padding: 14px; background: var(--blue); color: #fff; border: 0; border-radius: 8px; font: inherit; font-weight: 600; }
+summary { font-weight: 600; cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.result { border-inline-start: 8px solid #7a8594; }
+.result.high { border-inline-start-color: #b3261e; background: #fdf1f0; }
+.result.be { border-inline-start-color: #b26a00; background: #fff7ea; }
+.help, .error { border-color: #b3261e; }
