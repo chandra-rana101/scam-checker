@@ -250,3 +250,12 @@ test("advice hides private details, uses the limit and refuses bad requests", as
   for (const wrong of [{ risk: "NO WARNING SIGNS FOUND" }, { language: "constructor" }, { signs: "x" }, { message: 5 }])
     assert.equal((await advise(app, wrong)).status, 400);
 });
+
+test("Cloudflare's own daily limit is shown as a limit, and not tried twice", async () => {
+  const usedUp = () => setup(new Error("4006: you have used up your daily free allocation of 10,000 neurons"));
+  const app = usedUp();
+  assert.deepEqual([(await app.ask(UNCLEAR)).ai, app.calls.length], ["daily_limit", 1]);
+  const voice = await usedUp().speak();
+  assert.deepEqual([voice.status, voice.error], [429, "voice_limit"]);
+  assert.equal((await hear(usedUp(), ["hello there"])).error, "daily_limit");
+});

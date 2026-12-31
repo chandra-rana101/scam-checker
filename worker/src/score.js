@@ -8,20 +8,21 @@ export const HIGH = 60;
 export const CAREFUL = 30; // being rushed (20) is not enough by itself
 
 /** `happened` holds rule names the visitor ticked. Without `askAI` and `isReported`, only fixed rules are used. */
-export async function check(message, { happened = [], askAI, isReported } = {}) {
+export async function check(message, { happened = [], askAI, isReported, follow, lookUp, companies = [] } = {}) {
   const text = normalize(message);
-  const links = checkLinks(message);
+  // Short links are checked together with the address they lead to
+  const ends = follow ? await follow(message) : [];
+  const everything = [message, ...ends].join("\n");
+  const links = checkLinks(everything, companies);
   const found = { ...links.found };
   for (const rule of RULES) if (happened.includes(rule.name) || rule.finds(text)) found[rule.name] = rule.points;
-  let google = "off";
-  if (isReported) {
-    try {
-      if (await isReported(message)) found.reported_link = 60;
-      google = "used";
-    } catch {
-      google = "no_answer"; // the other checks still count
-    }
-  }
+  let google = isReported ? "used" : "off";
+  const [reported, sites] = await Promise.all([
+    isReported?.(everything).catch(() => void (google = "no_answer")), // the other checks still count
+    lookUp?.(everything),
+  ]);
+  if (reported) found.reported_link = 60;
+  Object.assign(found, sites);
   const total = () => Object.values(found).reduce((a, b) => a + b, 0);
 
   let ai = "off", language = null;

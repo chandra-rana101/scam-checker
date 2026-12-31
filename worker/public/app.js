@@ -22,6 +22,7 @@ let result = null;
 let explained = {}; // advice for this situation in each language: a promise, then the text, or null if there is none
 let shown = { status: null, error: null };
 let recorder = null; // records first, then sends: used when live speech is missing
+let liveFailed = false; // this browser heard nothing with live speech, so record next time
 let live = null; // live speech: words appear while the person talks
 let busy = false;
 let choices = []; // languages offered on the answer: theirs and English
@@ -149,6 +150,7 @@ function drawResult() {
   const limit = ["daily_limit", "visitor_limit"].includes(result.ai);
   $("partly").hidden = ["used", "not_needed"].includes(result.ai);
   $("partly").textContent = say(limit ? "limit" : "partly");
+  $("sender-note").hidden = !/@[\p{L}\p{N}-]+\.\p{L}/u.test(result.message);
   $("link-failed").hidden = result.google !== "no_answer";
   $("share").href = "https://wa.me/?text=" + encodeURIComponent([...answerLines(), "", `${say("title")} ${location.origin}`].join("\n"));
   $("listen").hidden = !voice();
@@ -233,6 +235,7 @@ $("language").onchange = (event) => {
   quiet();
   code = event.target.value;
   memory.set("language", code);
+  liveFailed = false; // another language may work
   if (!memory.get("spoken") && !live && !recorder) $("spoken").value = spokenDefault();
   draw();
   explain();
@@ -249,6 +252,27 @@ async function ask(path, options) {
   if (!reply.ok) throw Object.assign(new Error("refused"), { reason: body.error });
   return body;
 }
+
+/** A copied message can hide where its links really go. Shows that as "text \u2192 real address", so it can be checked. */
+$("message").addEventListener("paste", (event) => {
+  const html = event.clipboardData?.getData("text/html");
+  if (!html || event.target.readOnly) return;
+  const text = event.clipboardData.getData("text/plain");
+  const links = new Set();
+  for (const link of new DOMParser().parseFromString(html, "text/html").querySelectorAll("a[href]")) {
+    let real;
+    try { real = new URL(link.getAttribute("href")); } catch { continue; }
+    const words = link.textContent.trim().replace(/\s+/g, " ");
+    if (!/^https?:$/.test(real.protocol) || words.includes(real.host)) continue;
+    // Without the part after "?", which can hold private details
+    links.add(`${words.slice(0, 80)} \u2192 ${(real.origin + real.pathname).slice(0, 200)}`);
+  }
+  if (!links.size) return;
+  event.preventDefault();
+  const box = event.target;
+  box.setRangeText([text, ...[...links].slice(0, 10)].join("\n"), box.selectionStart, box.selectionEnd, "end");
+  box.value = box.value.slice(0, 5000);
+});
 
 $("form").onsubmit = async (event) => {
   event.preventDefault();
@@ -315,7 +339,7 @@ $("speak").onclick = () => {
 };
 function startVoice() {
   setUnsure(null);
-  withConsent(LiveSpeech ? listen : record);
+  withConsent(LiveSpeech && !liveFailed ? listen : record);
 }
 
 const spokenDefault = () =>
@@ -326,7 +350,10 @@ $("spoken").replaceChildren(...SPOKEN.map((l) => {
   return option(l, name);
 }));
 $("spoken").value = spokenDefault();
-$("spoken").onchange = (event) => memory.set("spoken", event.target.value);
+$("spoken").onchange = (event) => {
+  liveFailed = false; // another language may work
+  memory.set("spoken", event.target.value);
+};
 
 const spokenCode = () => $("spoken").value.split("-")[0].replace("fil", "tl"); // the AI's name for Filipino
 
@@ -410,7 +437,7 @@ function listen() {
   const before = box.value.trim();
   let kept = before ? before + "\n" : "";
   let heard = ["", "", ""], now = ["", "", ""]; // the browser's best guesses, for all the talking and since the last pause
-  let wanted = true, pauses = 0, failed = null, timer;
+  let wanted = true, stopped = false, pauses = 0, failed = null, timer;
   const speech = new LiveSpeech();
   speech.lang = $("spoken").value;
   speech.interimResults = true;
@@ -453,13 +480,15 @@ function listen() {
     box.value = before;
     if (heard[0]) return review([...new Set(heard)], before);
     if (failed === "not-allowed" || failed === "audio-capture") return notice("error", "err_mic");
-    // This browser cannot do live speech, or not in this language: record instead
-    if (failed) return record();
+    liveFailed = true;
+    // This browser cannot do live speech, or not in this language: record instead, while the person is still talking
+    if (!stopped) return record();
     notice("error", "err_no_speech");
   };
   live = {
     finish() {
       wanted = false;
+      stopped = true;
       speech.stop(); // the last words arrive before onend
       timer = setTimeout(() => speech.onend?.(), 3000); // some browsers never send onend
     },
@@ -504,6 +533,8 @@ async function record() {
     sendVoice(new Blob(parts, { type }), type);
   };
   recorder.start();
+  notice("error", null);
+  notice("status", "recording");
   setListening(true);
   tick();
 }

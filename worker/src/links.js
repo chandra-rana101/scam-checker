@@ -2,7 +2,7 @@
 import { BRANDS } from "./data.js";
 import { plain, removeInvisible } from "./text.js";
 
-const SHORTENERS = new Set(["bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "rb.gy", "ow.ly", "shorturl.at"]);
+export const SHORTENERS = new Set(["bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "rb.gy", "ow.ly", "shorturl.at"]);
 
 // Links without http:// are only accepted with a known ending. Otherwise a
 // missing space, as in "eSewa.Please call", would look like a website.
@@ -81,18 +81,28 @@ function oneLetterDifferent(a, b) {
   return [...long].some((_, i) => long.slice(0, i) + long.slice(i + 1) === short);
 }
 
-const isKnown = (host) => BRANDS.some((b) => b.domains.some((d) => host === d || host.endsWith("." + d)));
+const SECOND_LEVEL = new Set("com co org net gov edu ac mil go or ne gob nic".split(" "));
+/** The part someone registered: login.example.com.np becomes example.com.np. */
+export function registered(host) {
+  const parts = host.split(".");
+  const size = parts.length > 2 && parts.at(-1).length === 2 && SECOND_LEVEL.has(parts.at(-2)) ? 3 : 2;
+  return parts.slice(-size).join(".");
+}
 
-export function copiedBrand(host) {
-  if (isKnown(host)) return null;
-  const labels = plainLetters(host).split(".").slice(0, -1);
-  // Scammers also write 0 for o, 3 for e, and 1 for l or i
+const isKnown = (host, brands = BRANDS) => brands.some((b) => b.domains.some((d) => host === d || host.endsWith("." + d)));
+
+/** The ways a name could be read. Scammers write 0 for o, 3 for e, 1 for l or i, rn for m and vv for w. */
+function readings(label) {
   const swap = { 0: "o", 3: "e", 5: "s" };
-  const versions = [
-    ...labels,
-    ...labels.flatMap((l) => ["l", "i"].map((one) => l.replace(/[0135]/g, (d) => swap[d] ?? one))),
-  ];
-  for (const brand of BRANDS)
+  const numbers = ["l", "i"].map((one) => label.replace(/[0135]/g, (d) => swap[d] ?? one));
+  return [...new Set([label, ...numbers].flatMap((l) => [l, l.replaceAll("rn", "m").replaceAll("vv", "w")]))];
+}
+
+export function copiedBrand(host, brands = BRANDS) {
+  if (isKnown(host, brands)) return null;
+  const labels = plainLetters(host).split(".").slice(0, -1);
+  const versions = labels.flatMap(readings);
+  for (const brand of brands)
     for (const word of brand.words)
       for (const label of versions) {
         const parts = label.split("-");
@@ -104,37 +114,110 @@ export function copiedBrand(host) {
   return null;
 }
 
+/** Compares with the official website names themselves. Returns { name, same } or null. */
+function likeOfficial(host, brands) {
+  if (isKnown(host, brands)) return null;
+  const mine = registered(plainLetters(host)).split(".")[0];
+  let near = null;
+  for (const brand of brands)
+    for (const domain of brand.domains) {
+      const official = registered(domain).split(".")[0];
+      if (official.length < 5) continue; // short names are too often like another word
+      if (readings(mine).includes(official)) return { name: brand.name, same: true };
+      if (oneLetterDifferent(mine, official)) near ??= { name: brand.name, same: false };
+    }
+  return near;
+}
+
+const FREE_MAIL = /^(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|icloud|aol|proton|protonmail|gmx|yandex|mail|zoho)\.[a-z.]+$/;
+const EMAILS = /(?<![\p{L}\p{N}_.+-])([\p{L}\p{N}_.+-]*)@((?:[\p{L}\p{M}\p{N}_-]+\.)+\p{L}{2,})(?![\p{L}\p{N}_-])/gu;
+/** Email senders in a message. A link such as https://bank.com@bad.com is not one. */
+const senders = (message) => [...message.replace(/https?:\/\/\S+/gi, " ").matchAll(EMAILS)].map(([, name, host]) => ({ name: name.toLowerCase(), host: host.toLowerCase() }));
+
+/** Websites in links and email addresses that are worth looking up: not official, free mail or short links. */
+export function hostsIn(message, companies = []) {
+  const brands = [...BRANDS, ...companies];
+  message = removeInvisible(message);
+  const links = [...message.matchAll(URLS)].map(([link]) => splitUrl(link).host);
+  return [...links, ...senders(message).map((s) => s.host)]
+    .filter((host) => host && host.includes(".") && !isIp(host) && !isKnown(host, brands) && !FREE_MAIL.test(host) && !SHORTENERS.has(host.replace(/^www\./, "")));
+}
+
 /** The links in a message that are real websites of brands we know. */
-export function officialHosts(message) {
+export function officialHosts(message, companies = []) {
+  const brands = [...BRANDS, ...companies];
   const links = [...removeInvisible(message).matchAll(URLS)].map(([link]) => splitUrl(link));
-  return [...new Set(links.filter(({ host, hasAt }) => host && !hasAt && isKnown(host)).map(({ host }) => host))].sort();
+  return [...new Set(links.filter(({ host, hasAt }) => host && !hasAt && isKnown(host, brands)).map(({ host }) => host))].sort();
+}
+
+/** True if letters of different alphabets are mixed, or imitate English ones. Real Nepali or Arabic names are fine. */
+const imitates = (host) => host.split(".").some((label) => {
+  const read = plainLetters(label);
+  if (read === label) return /[a-z]/.test(label) && /[^\p{Script=Latin}\p{Script=Common}\p{M}]/u.test(label);
+  return /^[a-z0-9-]+$/.test(read) || (/[a-z]/.test(read) && /[^\x00-\x7f]/.test(read));
+});
+
+/** Writes links with a different text, such as <a href="B">A</a>, [A](B) or A \u2192 B, as plain text, and compares the two. */
+function showHidden(message, brands) {
+  let points = 0;
+  const show = (text, link) => {
+    const seen = text.match(URLS)?.[0], said = seen && splitUrl(seen).host, real = splitUrl(link).host;
+    if (said && real && registered(said) !== registered(real)) points = Math.max(points, isKnown(said, brands) && !isKnown(real, brands) ? 60 : 40);
+    return ` ${text} ${link} `;
+  };
+  const text = message
+    .replace(/<a\b[^>]*?href=["']?(https?:[^"'\s>]+)[^>]*>([^<]*)<\/a>/gi, (_, link, words) => show(words, link))
+    .replace(/\[([^\][]+)\]\((https?:[^)\s]+)\)/gi, (_, words, link) => show(words, link))
+    .replace(/(\S+) \u2192 (https?:\S+)/gi, (_, words, link) => show(words, link));
+  return { text, points };
 }
 
 const isIp = (host) =>
   host.includes(":") || (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) && host.split(".").every((n) => Number(n) < 256));
 
-/** Returns { found: {name: points}, brand: copied brand or null }. */
-export function checkLinks(message) {
-  message = removeInvisible(message);
+/** Returns { found: {name: points}, brand: copied brand or null }. `companies` are approved by the owner. */
+export function checkLinks(message, companies = []) {
+  const brands = [...BRANDS, ...companies];
   const found = {};
   let brand = null;
-  const asks = ACTION.test(message.replace(URLS, " "));
-  for (const [link] of message.matchAll(URLS)) {
+  const { text, points } = showHidden(removeInvisible(message), brands);
+  if (points) found.hidden_link = points;
+  const asks = ACTION.test(text.replace(URLS, " "));
+
+  /** The checks for a website name, in a link or after the @ of an email address. */
+  const checkName = (host) => {
+    const like = likeOfficial(host, brands);
+    const copied = copiedBrand(host, brands) ?? (like?.same ? like.name : null);
+    if (copied) {
+      brand = copied;
+      found.copied_brand = 60;
+    } else if (like) {
+      brand ??= like.name;
+      found.looks_like = 40;
+    }
+    if (imitates(host)) found.fake_letters = 40;
+  };
+
+  for (const [link] of text.matchAll(URLS)) {
     const { host, hasAt } = splitUrl(link);
     if (!host) {
       found.broken_link = 30;
       continue;
     }
-    const copied = copiedBrand(host);
-    if (copied) {
-      brand = copied;
-      found.copied_brand = 60;
-    }
+    checkName(host);
     if (hasAt) found.hidden_address = 40;
     if (isIp(host)) found.ip_address = 40;
-    if (plainLetters(host) !== host && /[a-z]/.test(host)) found.fake_letters = 40;
     if (SHORTENERS.has(host.replace(/^www\./, ""))) found.short_link = 30;
-    if (asks && !isKnown(host)) found.unknown_link = 30;
+    if (asks && !isKnown(host, brands)) found.unknown_link = 30;
+  }
+  for (const { name, host } of senders(text)) {
+    checkName(host);
+    // A company does not write from a free address such as esewa.support@gmail.com
+    const copied = FREE_MAIL.test(host) && brands.find((b) => [...b.words, ...b.domains.map((d) => registered(d).split(".")[0])].some((w) => w.length >= 5 && name.split(/[._+-]/).includes(w)));
+    if (copied) {
+      brand = copied.name;
+      found.copied_brand = 60;
+    }
   }
   return { found, brand };
 }

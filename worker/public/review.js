@@ -28,6 +28,7 @@ async function ask(action, more) {
       return false;
     }
     if (body.error === "nothing_new") tell("No note was written. The text does not tell how a scam works, or the notebook already has it.");
+    else if (body.error === "bad_company") tell("Write a name, and website names such as example.com.np, with commas between them.");
     else if (!reply.ok) tell("That did not work. Please try again in a minute.");
     else {
       sessionStorage.setItem("review-key", key);
@@ -54,7 +55,19 @@ function card(note) {
   return make("div", { className: "card" }, text, from, buttons);
 }
 
-function draw({ waiting, approved, news }) {
+function companyCard(company) {
+  const name = make("input", { value: company.name, maxLength: 60 }), sites = make("input", { value: company.sites });
+  name.setAttribute("aria-label", "Name");
+  sites.setAttribute("aria-label", "Official websites");
+  const from = make("p", { className: "hint" }, company.source + " ", make("a", { href: "https://" + company.sites.split(",")[0], target: "_blank", rel: "noreferrer", textContent: "Open the website" }));
+  const save = make("button", { type: "button", textContent: company.state ? "Save" : "Yes, it is theirs", onclick: () => ask("company", { id: company.id, name: name.value, sites: sites.value }) });
+  const no = make("button", { type: "button", className: "soft", textContent: company.state ? "Stop using it" : "No", onclick: () => ask("refuse_company", { id: company.id }) });
+  return make("div", { className: "card" }, name, sites, from, make("div", { className: "row" }, save, no));
+}
+
+function draw({ waiting, approved, news, companies }) {
+  $("companies-title").textContent = `Companies: ${companies.filter((c) => !c.state).length} waiting, ${companies.filter((c) => c.state).length} in use`;
+  $("companies").replaceChildren(...companies.map(companyCard));
   $("login").hidden = true;
   $("book").hidden = false;
   $("waiting-title").textContent = `Waiting for you: ${waiting.length}`;
@@ -76,5 +89,10 @@ $("add").onsubmit = async (event) => {
   event.preventDefault();
   if (await ask("add", { text: $("text").value })) $("text").value = "";
 };
+$("add-company").onsubmit = async (event) => {
+  event.preventDefault();
+  if (await ask("company", { name: $("company-name").value, sites: $("company-sites").value })) event.target.reset();
+};
+$("find").onclick = () => ask("find_companies");
 $("read").onclick = () => ask("read");
 if (key) ask("list");

@@ -14,3 +14,11 @@ source = [
   { name = "SABRIC", place = "South Africa", url = "https://www.sabric.co.za/feed/" },
   { name = "Malwarebytes", place = "Worldwide", url = "https://www.malwarebytes.com/blog/feed/index.xml" },
 ]
+
+# Public lists of real companies. The app suggests them once a week, and the owner approves each one.
+# "links": every link to another website on the page. "wikidata": free database, by type (Q22687 = bank) and country.
+company_list = [
+  { name = "UAE Banks Federation", kind = "links", url = "https://www.uaebf.ae/en/members" },
+  { name = "Wikidata, banks in Nepal", kind = "wikidata", type = "Q22687", country = "Q837" },
+  { name = "Wikidata, banks in the UAE", kind = "wikidata", type = "Q22687", country = "Q878" },
+]

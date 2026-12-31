@@ -62,3 +62,4 @@ summary { padding: 8px 0; font-weight: 650; cursor: pointer; }
 #card.be { border-top-color: #d98a00; }
 #card.be h2 { color: var(--amber); }
 #situation { font-size: 18px; }
+input + input { margin-top: 8px; }

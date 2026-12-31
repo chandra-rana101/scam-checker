@@ -19,7 +19,11 @@ export async function runModel(env, model, input, ms) {
       clearTimeout(timer);
     }
   };
-  return attempt().catch(attempt);
+  return attempt().catch((error) => {
+    // Cloudflare's own daily limit. Trying again cannot help
+    if (/\b4006\b|daily free allocation/.test(error?.message)) throw new AIError("daily_limit");
+    return attempt();
+  });
 }
 
 /** Models answer in slightly different shapes. */
@@ -46,15 +50,16 @@ export async function askJSON(env, instructions, content, take, size = 1000, ms 
     }, ms);
     const text = replyText(reply);
     return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-  } catch {
+  } catch (error) {
+    if (error instanceof AIError) throw error;
     throw new AIError("no_answer"); // the original error could contain private text
   }
 }
 
-export async function readWithAI(message, env, take) {
+export async function readWithAI(message, env, take, companies = []) {
   let content;
   try {
-    content = JSON.stringify({ message: clean(message), official_websites: officialHosts(message) });
+    content = JSON.stringify({ message: clean(message), official_websites: officialHosts(message, companies) });
   } catch {
     throw new AIError("not_sent"); // cleaning failed: send nothing
   }
