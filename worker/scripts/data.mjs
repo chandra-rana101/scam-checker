@@ -7,7 +7,7 @@ const read = (path) => parse(readFileSync(new URL(path, root), "utf8"));
 
 const rules = read("rules.toml").rule;
 const brands = read("brands.toml").brand;
-const sources = read("sources.toml").source;
+const { source: sources, company_list: lists } = read("sources.toml");
 const countries = read("report.toml").country;
 const languages = {};
 for (const file of readdirSync(new URL("languages/", root)).filter((f) => f.endsWith(".toml")).sort()) {
@@ -20,7 +20,7 @@ writeFileSync(
     `export const RULES = ${JSON.stringify(rules)};\nexport const BRANDS = ${JSON.stringify(brands)};\n` +
     // In English, to tell the AI what the person already sees
     `export const REASONS = ${JSON.stringify(languages.en.reasons)};\nexport const ADVICE = ${JSON.stringify(languages.en.advice)};\n` +
-    `export const SOURCES = ${JSON.stringify(sources)};\n`,
+    `export const SOURCES = ${JSON.stringify(sources)};\nexport const COMPANY_LISTS = ${JSON.stringify(lists)};\n`,
 );
 const questions = rules.filter((r) => r.ask !== false).map((r) => r.name);
 writeFileSync(new URL("../public/texts.json", import.meta.url), JSON.stringify({ languages, countries, questions }));

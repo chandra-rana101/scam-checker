@@ -24,6 +24,7 @@
     "VOICE_MODEL": "@cf/openai/whisper-large-v3-turbo",
     "AI_DAILY_LIMIT": 160,
     "AI_VISITOR_LIMIT": 30,
+    "LOOK_UP_SITES": "on",
     "VOICE_DAILY_SECONDS": 3600,
     "VOICE_VISITOR_LIMIT": 10
   }

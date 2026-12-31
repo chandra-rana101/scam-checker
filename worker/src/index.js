@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { handle } from "./api.js";
 import { Counter } from "./counter.js";
-import { SOURCES } from "./data.js";
+import { COMPANY_LISTS, SOURCES } from "./data.js";
 import { Notebook, notebook } from "./notebook.js";
 
 /** One small shared counter for the daily limits. */
@@ -25,9 +25,13 @@ export class Limits extends DurableObject {
 export class Notes extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.book = new Notebook(ctx.storage.sql, env, { sources: SOURCES });
+    this.book = new Notebook(ctx.storage.sql, env, { sources: SOURCES, lists: COMPANY_LISTS });
   }
   readNews() { return this.book.readNews(); }
+  readCompanies(now) { return this.book.readCompanies(now); }
+  setCompany(id, name, sites) { return this.book.setCompany(id, name, sites); }
+  refuseCompany(id) { return this.book.refuseCompany(id); }
+  companies() { return this.book.companies(); }
   draft(items) { return this.book.draft(items); }
   list() { return this.book.list(); }
   approve(id, note) { return this.book.approve(id, note); }
@@ -39,8 +43,9 @@ export default {
   fetch(request, env) {
     return handle(request, env, env.LIMITS.get(env.LIMITS.idFromName("all")));
   },
-  /** Once a day: reads the news. */
+  /** Once a day: reads the news, and once a week the lists of companies. */
   async scheduled(event, env) {
+    await notebook(env).readCompanies(false);
     const { looked, added, failed } = await notebook(env).readNews();
     console.log(JSON.stringify({ event: "news", looked, added, failed: failed.length }));
   },

@@ -1,5 +1,6 @@
 // The owner's page for approving notes. Every request needs the secret REVIEW_KEY.
-import { notebook } from "./notebook.js";
+import { readSites } from "./companies.js";
+import { forgetCompanies, notebook } from "./notebook.js";
 
 const bytes = async (text) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
 
@@ -23,7 +24,17 @@ export async function review(body, env) {
   } else if (action === "add") {
     if (!text || text.length > 3000) return [400, { error: "bad_request" }];
     if (!(await book.draft([{ title: "", summary: text, source: "Added by you", link: "" }]))) return [422, { error: "nothing_new" }];
-  } else if (action === "read") await book.readNews();
+  } else if (action === "company") {
+    const name = typeof body.name === "string" ? body.name.trim() : "", sites = readSites(body.sites);
+    if (!name || name.length > 60 || !sites || (id !== undefined && !Number.isInteger(id))) return [400, { error: "bad_company" }];
+    await book.setCompany(id, name, sites);
+    forgetCompanies();
+  } else if (action === "refuse_company") {
+    if (!Number.isInteger(id)) return [400, { error: "bad_request" }];
+    await book.refuseCompany(id);
+    forgetCompanies();
+  } else if (action === "find_companies") await book.readCompanies(true);
+  else if (action === "read") await book.readNews();
   else if (action !== "list") return [400, { error: "bad_request" }];
   return [200, await book.list()];
 }

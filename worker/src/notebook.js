@@ -3,10 +3,13 @@
 import { askJSON, runModel } from "./ai.js";
 import { clean } from "./privacy.js";
 import { safeText } from "./explain.js";
+import { asBrand, isOurs, readList } from "./companies.js";
+import { exists } from "./domains.js";
 import { fetchFeed } from "./feeds.js";
 
 const SOURCES_AT_ONCE = 4;
 const ITEMS_A_DAY = 15;
+const COMPANIES_AT_ONCE = 40; // each is one lookup, and a free Worker may make 50 at a time
 const MAX_WAITING = 60;
 const MAX_APPROVED = 500;
 const ALIKE = 0.5; // how close a note must be to a message to be used
@@ -34,8 +37,11 @@ export async function meanings(texts, env) {
 const alike = (a, b) => a.reduce((sum, n, i) => sum + n * b[i], 0);
 
 export class Notebook {
-  constructor(sql, env, { sources = [], get, now = Date.now } = {}) {
-    Object.assign(this, { sql, env, sources, get, now });
+  constructor(sql, env, { sources = [], lists = [], get, now = Date.now } = {}) {
+    Object.assign(this, { sql, env, sources, lists, get, now });
+    // state: 0 waits for the owner, 1 is in use, -1 was refused and is not suggested again
+    sql.exec(`CREATE TABLE IF NOT EXISTS companies (id INTEGER PRIMARY KEY, name TEXT NOT NULL, sites TEXT NOT NULL UNIQUE,
+      source TEXT NOT NULL, state INTEGER NOT NULL DEFAULT 0)`);
     sql.exec(`CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, note TEXT NOT NULL, source TEXT NOT NULL, link TEXT NOT NULL,
       added INTEGER NOT NULL, approved INTEGER NOT NULL DEFAULT 0, meaning TEXT)`);
     sql.exec("CREATE TABLE IF NOT EXISTS seen (link TEXT PRIMARY KEY, day INTEGER NOT NULL)");
@@ -90,11 +96,55 @@ export class Notebook {
     return added;
   }
 
+  /** Suggests companies from public lists: once a week, or `now`. */
+  async readCompanies(now) {
+    const last = this.rows("SELECT value FROM facts WHERE name = 'companies'")[0];
+    if (!now && last && this.now() - JSON.parse(last.value).at < 6.5 * 86_400_000) return;
+    const failed = [];
+    const fresh = [];
+    const known = new Set(this.rows("SELECT sites FROM companies").flatMap((r) => r.sites.split(", ")));
+    for (const list of this.lists) {
+      try {
+        for (const { name, site } of await readList(list, this.get)) {
+          if (known.has(site) || isOurs(site)) continue;
+          known.add(site);
+          fresh.push([name, site, list.name]);
+        }
+      } catch {
+        failed.push(list.name);
+      }
+    }
+    // Lists keep old and misspelled addresses. Anyone could register those, so leave them out
+    let added = 0, gone = 0;
+    await Promise.all(fresh.slice(0, COMPANIES_AT_ONCE).map(async (row) => {
+      if (!(await exists(row[1], this.get).catch(() => true))) return void gone++;
+      this.sql.exec("INSERT OR IGNORE INTO companies (name, sites, source) VALUES (?, ?, ?)", ...row);
+      added++;
+    }));
+    const more = fresh.length > COMPANIES_AT_ONCE; // then look again tomorrow
+    const facts = { at: more ? 0 : this.now(), added, gone, failed };
+    this.sql.exec("INSERT OR REPLACE INTO facts VALUES ('companies', ?)", JSON.stringify(facts));
+    return facts;
+  }
+
+  /** Puts a company in use. Without an id, a new one. */
+  setCompany(id, name, sites) {
+    const text = sites.join(", ");
+    this.sql.exec("DELETE FROM companies WHERE sites = ? AND id IS NOT ?", text, id ?? null);
+    if (id) this.sql.exec("UPDATE companies SET name = ?, sites = ?, state = 1 WHERE id = ?", name, text, id);
+    else this.sql.exec("INSERT INTO companies (name, sites, source, state) VALUES (?, ?, 'Added by you', 1)", name, text);
+  }
+  refuseCompany(id) { this.sql.exec("UPDATE companies SET state = -1 WHERE id = ?", id); }
+  companies() {
+    return this.rows("SELECT name, sites FROM companies WHERE state = 1").map((r) => asBrand({ name: r.name, sites: r.sites.split(", ") }));
+  }
+
   /** What the owner sees. */
   list() {
     const notes = this.rows("SELECT id, note, source, link, added, approved FROM notes ORDER BY approved, id DESC");
     const news = this.rows("SELECT value FROM facts WHERE name = 'news'")[0];
-    return { waiting: notes.filter((n) => !n.approved), approved: notes.filter((n) => n.approved), news: news ? JSON.parse(news.value) : null };
+    const companies = this.rows("SELECT id, name, sites, source, state FROM companies WHERE state >= 0 ORDER BY state, name");
+    return { companies, waiting: notes.filter((n) => !n.approved), approved: notes.filter((n) => n.approved), news: news ? JSON.parse(news.value) : null };
   }
 
   /** Approves a note, with the owner's own wording. */
@@ -143,3 +193,18 @@ export async function isKnownTrick(message, env) {
   }
 }
 export const notebook = (env) => env.NOTEBOOK.get(env.NOTEBOOK.idFromName("all"));
+
+let remembered = { at: 0, list: [] };
+/** Companies the owner approved. Kept for a minute, so most checks need no extra request. */
+export async function companiesInUse(env, now = Date.now()) {
+  if (!env.NOTEBOOK) return [];
+  if (now - remembered.at > 60_000) {
+    try {
+      remembered = { at: now, list: await notebook(env).companies() };
+    } catch {
+      return remembered.list;
+    }
+  }
+  return remembered.list;
+}
+export const forgetCompanies = () => { remembered = { at: 0, list: [] }; };

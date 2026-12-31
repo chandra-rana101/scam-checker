@@ -1,8 +1,9 @@
 // What the pages can ask for. Messages and recordings are never saved or logged.
 import { AIError, readWithAI, runModel } from "./ai.js";
+import { followShortLinks, lookUpSites } from "./domains.js";
 import { ANSWER_LANGUAGES, explain } from "./explain.js";
 import { hasReportedLink } from "./reported.js";
-import { isKnownTrick } from "./notebook.js";
+import { companiesInUse, isKnownTrick } from "./notebook.js";
 import { review } from "./review.js";
 import { QUESTIONS } from "./rules.js";
 import { check } from "./score.js";
@@ -113,10 +114,13 @@ async function checkMessage(request, env, counter) {
   if (!message.trim() && !happened.length) return reply({ error: "empty" }, 400);
 
   const take = taker(request, env, counter);
+  const companies = await companiesInUse(env);
   const result = await check(message, {
     happened,
+    companies,
+    ...(env.LOOK_UP_SITES === "on" && { follow: followShortLinks, lookUp: (m) => lookUpSites(m, companies) }),
     askAI: env.AI && (async (m) => {
-      const [answer, knownTrick] = await Promise.all([readWithAI(m, env, take), isKnownTrick(m, env)]);
+      const [answer, knownTrick] = await Promise.all([readWithAI(m, env, take, companies), isKnownTrick(m, env)]);
       return { ...answer, knownTrick };
     }),
     isReported: env.SAFE_BROWSING_KEY && ((m) => hasReportedLink(m, env.SAFE_BROWSING_KEY)),
@@ -147,8 +151,10 @@ async function transcribe(request, env, counter) {
       vad_filter: true, // skips silence, where the model can invent words
       ...(VOICE_LANGUAGES.has(language) && { language }),
     }, 20_000);
-  } catch {
-    writeLog("voice", { ok: false });
+  } catch (error) {
+    const limit = error instanceof AIError;
+    writeLog("voice", { ok: false, limit });
+    if (limit) return reply({ error: "voice_limit" }, 429);
     return reply({ error: "voice_failed" }, 502);
   }
   const seconds = Number(result?.transcription_info?.duration);

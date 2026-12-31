@@ -4,7 +4,7 @@ import test from "node:test";
 import { POINTS, QUESTIONS } from "../src/rules.js";
 
 const { languages, countries, questions } = JSON.parse(readFileSync(new URL("../public/texts.json", import.meta.url), "utf8"));
-const LINK_SIGNS = ["copied_brand", "broken_link", "hidden_address", "ip_address", "fake_letters", "short_link", "unknown_link", "reported_link", "known_trick"];
+const LINK_SIGNS = ["copied_brand", "broken_link", "hidden_address", "ip_address", "fake_letters", "short_link", "unknown_link", "reported_link", "known_trick", "looks_like", "hidden_link", "new_website", "no_website"];
 
 test("every language is complete", () => {
   const english = languages.en;
