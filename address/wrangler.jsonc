@@ -1,0 +1,9 @@
+{
+  "$schema": "../worker/node_modules/wrangler/config-schema.json",
+  "name": "is-this-a-scam",
+  "pages_build_output_dir": "./public",
+  "compatibility_date": "2026-12-01",
+  // "on" or "off"
+  "vars": { "SITE": "on" },
+  "services": [{ "binding": "APP", "service": "scam-checker" }]
+}
