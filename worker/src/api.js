@@ -1,10 +1,13 @@
-// The two things the page can ask for. Messages and recordings are never saved or logged.
-import { readWithAI, runModel } from "./ai.js";
+// The four things the page can ask for. Messages and recordings are never saved or logged.
+import { AIError, readWithAI, runModel } from "./ai.js";
+import { ANSWER_LANGUAGES, explain } from "./explain.js";
 import { hasReportedLink } from "./reported.js";
 import { QUESTIONS } from "./rules.js";
 import { check } from "./score.js";
+import { understand } from "./understand.js";
 
 export const MAX_LETTERS = 5000;
+const MAX_HEARD = 2500;
 export const MAX_AUDIO = 1_500_000; // bytes: about a minute in any common phone format
 const VOICE_GUESS = 60; // seconds, corrected when the length is known
 const VOICE_LANGUAGES = new Set("en ne hi ar ur bn es fr pt id tr ru zh ja ko de it ta te ml mr pa si vi th fa sw tl".split(" "));
@@ -38,24 +41,76 @@ async function readBody(request, max) {
   return Buffer.concat(parts);
 }
 
+/** Returns { body } or { refused }. */
+async function readJSON(request) {
+  const raw = await readBody(request, 64 * 1024);
+  if (!raw) return { refused: reply({ error: "too_long" }, 413) };
+  try {
+    return { body: JSON.parse(raw.toString("utf8")) };
+  } catch {
+    return { refused: reply({ error: "bad_request" }, 400) };
+  }
+}
+
+/** One use of the text AI, from the daily limit. */
+const taker = (request, env, counter) => () =>
+  counter.take("text", visitorAddress(request), 1, Number(env.AI_DAILY_LIMIT), Number(env.AI_VISITOR_LIMIT));
+
+/** Checks that what we heard makes sense, before the person uses it. */
+async function understandVoice(request, env, counter) {
+  const started = Date.now();
+  const { body, refused } = await readJSON(request);
+  if (refused) return refused;
+  const heard = Array.isArray(body?.heard) ? body.heard : [];
+  const guesses = [...new Set(heard.filter((g) => typeof g === "string" && g.trim()).map((g) => g.trim()))].slice(0, 3);
+  if (!guesses.length) return reply({ error: "empty" }, 400);
+  if (guesses.some((g) => g.length > MAX_HEARD)) return reply({ error: "too_long" }, 400);
+  const language = VOICE_LANGUAGES.has(body.language) ? body.language : "en";
+  if (!env.AI) return reply({ error: "off" }, 503);
+  try {
+    const result = await understand(guesses, language, env, taker(request, env, counter));
+    writeLog("understood", { clear: result.clear, ms: Date.now() - started });
+    return reply({ ...result, otherLanguage: VOICE_LANGUAGES.has(result.otherLanguage) ? result.otherLanguage : null });
+  } catch (error) {
+    if (!(error instanceof AIError)) throw error;
+    writeLog("understood", { ai: error.message });
+    return reply({ error: error.message }, 503);
+  }
+}
+
+/** Advice for this person's own situation, after they have seen the result. */
+async function explainResult(request, env, counter) {
+  const started = Date.now();
+  const { body, refused } = await readJSON(request);
+  if (refused) return refused;
+  const { message, signs, risk, language } = body ?? {};
+  const valid = typeof message === "string" && Array.isArray(signs) && typeof language === "string" &&
+    ["HIGH RISK", "BE CAREFUL"].includes(risk) && Object.hasOwn(ANSWER_LANGUAGES, language);
+  if (!valid) return reply({ error: "bad_request" }, 400);
+  if (message.length > MAX_LETTERS) return reply({ error: "too_long" }, 400);
+  if (!env.AI) return reply({ error: "off" }, 503);
+  try {
+    const result = await explain({ message, signs: signs.slice(0, 20), risk, language }, env, taker(request, env, counter));
+    writeLog("explained", { language, ms: Date.now() - started });
+    return reply(result);
+  } catch (error) {
+    if (!(error instanceof AIError)) throw error;
+    writeLog("explained", { language, ai: error.message });
+    return reply({ error: error.message }, 503);
+  }
+}
+
 async function checkMessage(request, env, counter) {
   const started = Date.now();
-  const raw = await readBody(request, 64 * 1024);
-  if (!raw) return reply({ error: "too_long" }, 413);
-  let body;
-  try {
-    body = JSON.parse(raw.toString("utf8"));
-  } catch {
-    return reply({ error: "bad_request" }, 400);
-  }
+  const { body, refused } = await readJSON(request);
+  if (refused) return refused;
   const message = typeof body?.message === "string" ? body.message : "";
   const ticked = Array.isArray(body?.happened) ? body.happened : [];
   const happened = QUESTIONS.filter((name) => ticked.includes(name));
   if (message.length > MAX_LETTERS) return reply({ error: "too_long" }, 400);
   if (!message.trim() && !happened.length) return reply({ error: "empty" }, 400);
 
-  const take = () =>
-    counter.take("text", visitorAddress(request), 1, Number(env.AI_DAILY_LIMIT), Number(env.AI_VISITOR_LIMIT));
+  const take = taker(request, env, counter);
   const result = await check(message, {
     happened,
     askAI: env.AI && ((m) => readWithAI(m, env, take)),
@@ -98,7 +153,7 @@ async function transcribe(request, env, counter) {
   return text ? reply({ text }) : reply({ error: "no_speech" }, 422);
 }
 
-const ROUTES = { "/api/check": checkMessage, "/api/transcribe": transcribe };
+const ROUTES = { "/api/check": checkMessage, "/api/transcribe": transcribe, "/api/understand": understandVoice, "/api/explain": explainResult };
 
 export async function handle(request, env, counter) {
   const url = new URL(request.url);

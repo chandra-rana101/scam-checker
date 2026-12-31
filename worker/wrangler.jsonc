@@ -15,12 +15,12 @@
   "ratelimits": [{ "name": "FLOOD", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }],
   // Only our own lines are logged. Requests are not, because they hold visitor addresses.
   "observability": { "enabled": true, "logs": { "invocation_logs": false } },
-  // Chosen to stay inside the free 10,000 AI units a day (text about 30 each, voice about 47 a minute)
+  // Chosen to stay inside the free 10,000 AI units a day (text 20 to 40 each, voice about 47 a minute)
   "vars": {
     "AI_MODEL": "@cf/openai/gpt-oss-120b",
     "VOICE_MODEL": "@cf/openai/whisper-large-v3-turbo",
-    "AI_DAILY_LIMIT": 200,
-    "AI_VISITOR_LIMIT": 20,
+    "AI_DAILY_LIMIT": 180,
+    "AI_VISITOR_LIMIT": 30,
     "VOICE_DAILY_SECONDS": 3600,
     "VOICE_VISITOR_LIMIT": 10
   }

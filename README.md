@@ -69,7 +69,7 @@ npx --prefix ../worker wrangler pages deploy --branch main
 
 The app opens at `https://YOUR-NAME.pages.dev`. Ours is <https://is-this-a-scam.pages.dev>. After that, `npm run deploy` in `worker/` is enough. Anyone with the link can use the app, and their checks use your free allowance.
 
-Voice recordings and text checks share Cloudflare's free 10,000 AI units a day, also when you test on your computer. The limits in `worker/wrangler.jsonc` are chosen to stay below that: 200 text checks and one hour of recordings a day. When they run out, the fixed rules still answer.
+Voice recordings and text checks share Cloudflare's free 10,000 AI units a day, also when you test on your computer. The limits in `worker/wrangler.jsonc` are chosen to stay below that: 180 AI text requests and one hour of recordings a day. One check uses up to three requests: understanding speech, finding tricks, and writing advice. When they run out, the fixed rules still answer.
 
 ## Change the rules, brands or wording
 
@@ -106,7 +106,9 @@ message ─┬─ rules       finds tricks: asks for a code, rushes you, asks fo
 
 The files have the same names in `worker/src/` and `app/checker/`.
 
-**Live voice** uses the browser's own speech service, so it is free. If the browser does not have one, the page records up to a minute and Whisper turns it into text. The person can correct the text before the check.
+**Live voice** uses the browser's own speech service, so it is free. If the browser does not have one, the page records up to a minute and Whisper turns it into text. Before the words are used, the AI checks that they make sense. It repairs misheard words ("or tea pea" becomes OTP), asks the person to speak again if it is nonsense, and notices when the wrong language was chosen. The person can still correct the text. If the AI is not available, the words are used as they were heard.
+
+**The advice** has two parts. A short fixed warning is always there. For risky results, the AI also explains this person's own situation and gives 2 or 3 steps. Its text is not shown if it has a link, an email address, a number that could be a phone number, or the wrong alphabet. It can still be wrong, and the page says so.
 
 **The answer** comes in the person's own language, with a button to switch it to English, in writing and read aloud. If they spoke, it is read aloud by itself. Reading aloud needs a voice for that language on the device. Nepali uses a Hindi voice if there is no Nepali one.
 

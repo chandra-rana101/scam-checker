@@ -1,5 +1,5 @@
 // The AI understands messages the fixed rules miss.
-// It can only ADD warning signs. It never lowers the risk or writes the answer.
+// It can only ADD warning signs. It never lowers the risk.
 import { INSTRUCTIONS } from "./instructions.js";
 import { officialHosts } from "./links.js";
 import { clean } from "./privacy.js";
@@ -30,33 +30,35 @@ function replyText(reply) {
   throw new Error("empty");
 }
 
-/** `take` uses one check from the daily limit and returns "ok" or the name of the limit. */
-export async function readWithAI(message, env, take) {
-  let cleaned;
-  try {
-    cleaned = JSON.stringify({ message: clean(message), official_websites: officialHosts(message) });
-  } catch {
-    throw new AIError("not_sent"); // cleaning failed: send nothing
-  }
+/** Asks the AI for a JSON object. `take` uses one check from the daily limit and returns "ok" or the name of the limit. */
+export async function askJSON(env, instructions, content, take) {
   const allowed = await take();
   if (allowed !== "ok") throw new AIError(allowed);
-
-  let answer;
   try {
     const reply = await runModel(env, env.AI_MODEL, {
       messages: [
-        { role: "system", content: INSTRUCTIONS },
-        { role: "user", content: cleaned },
+        { role: "system", content: instructions },
+        { role: "user", content },
       ],
       reasoning_effort: "low", // faster, and uses less of the free allowance
       temperature: 0,
       max_tokens: 1000,
     }, 10_000);
     const text = replyText(reply);
-    answer = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
   } catch {
     throw new AIError("no_answer"); // the original error could contain private text
   }
+}
+
+export async function readWithAI(message, env, take) {
+  let content;
+  try {
+    content = JSON.stringify({ message: clean(message), official_websites: officialHosts(message) });
+  } catch {
+    throw new AIError("not_sent"); // cleaning failed: send nothing
+  }
+  const answer = await askJSON(env, INSTRUCTIONS, content, take);
   if (answer.understood === false) throw new AIError("not_understood");
   if (answer.understood !== true || !Array.isArray(answer.tricks)) throw new AIError("no_answer");
   return {
