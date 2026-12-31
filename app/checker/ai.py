@@ -45,7 +45,8 @@ INSTRUCTIONS = (
     'Reply with JSON only: {"understood": true, "language": "en", "tricks": ["name"]}. '
     "language is the two-letter code of the message's language, even when it is typed in English "
     "letters, for example ne for Nepali and hi for Hindi. "
-    "Set understood to false if you cannot understand the message."
+    "Set understood to false if you cannot understand the message, or if it is only random words "
+    "without a meaning."
 )
 
 

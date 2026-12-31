@@ -16,7 +16,9 @@ for (const file of readdirSync(new URL("languages/", root)).filter((f) => f.ends
 writeFileSync(
   new URL("../src/data.js", import.meta.url),
   "// Made by scripts/data.mjs. Change the files in ../data instead.\n" +
-    `export const RULES = ${JSON.stringify(rules)};\nexport const BRANDS = ${JSON.stringify(brands)};\n`,
+    `export const RULES = ${JSON.stringify(rules)};\nexport const BRANDS = ${JSON.stringify(brands)};\n` +
+    // In English, to tell the AI what the person already sees
+    `export const REASONS = ${JSON.stringify(languages.en.reasons)};\nexport const ADVICE = ${JSON.stringify(languages.en.advice)};\n`,
 );
 const questions = rules.filter((r) => r.ask !== false).map((r) => r.name);
 writeFileSync(new URL("../public/texts.json", import.meta.url), JSON.stringify({ languages, countries, questions }));

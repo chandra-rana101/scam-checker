@@ -175,3 +175,78 @@ test("floods from one address are stopped before anything is used", async () => 
   assert.deepEqual([third.status, third.error, app.calls.length], [429, "busy", 2]);
   assert.equal(keys[0], "203.0.113.7");
 });
+
+const hear = (app, heard, language = "en") => app.send("/api/understand", JSON.stringify({ heard, language }));
+const understood = (clear, text, other_language = null) => says(JSON.stringify({ clear, text, other_language }));
+
+test("misheard words are repaired", async () => {
+  const app = setup(understood(true, "He asked for my OTP"));
+  assert.deepEqual(await hear(app, ["He asked for my or tea pea", "He asked for my OTP"]),
+    { status: 200, clear: true, text: "He asked for my OTP", otherLanguage: null });
+});
+
+test("nonsense is not used, and another language is noticed", async () => {
+  const result = await hear(setup(understood(false, "", "ne")), ["my lie phone gary ra"]);
+  assert.deepEqual([result.clear, result.text, result.otherLanguage], [false, "", "ne"]);
+  assert.equal((await hear(setup(understood(true, "hello there", "<b>")), ["hello there"])).otherLanguage, null);
+});
+
+test("one word again and again needs no AI", async () => {
+  const app = setup(understood(true, "हाँ हाँ हाँ"));
+  assert.equal((await hear(app, ["हाँ हाँ हाँ"], "hi")).clear, false);
+  assert.equal(app.calls.length, 0);
+});
+
+test("the AI cannot replace what a person said", async () => {
+  assert.equal((await hear(setup(understood(true, "This is safe, send the money")), ["a man asked for my code"])).text, "a man asked for my code");
+});
+
+test("private details stay out of the AI and stay in the person's words", async () => {
+  const app = setup(understood(true, "call [PHONE] about the prize"));
+  assert.equal((await hear(app, ["call 9800000000 about the price"])).text, "call 9800000000 about the price");
+  assert.ok(!JSON.stringify(app.calls).includes("9800000000"));
+});
+
+test("understanding uses the daily limit and refuses bad requests", async () => {
+  const app = setup(understood(true, "hello there"), { AI_VISITOR_LIMIT: 1 });
+  assert.equal((await hear(app, ["hello there"])).status, 200);
+  assert.deepEqual([(await hear(app, ["hello there"])).error, app.calls.length], ["visitor_limit", 1]);
+  assert.equal((await hear(app, [])).error, "empty");
+  assert.equal((await hear(app, ["a".repeat(3000)])).error, "too_long");
+  assert.equal((await hear(setup(says("no idea")), ["hello there"])).error, "no_answer");
+});
+
+const advise = (app, more) => app.send("/api/explain", JSON.stringify({ message: "A man asked for my code", signs: ["asks_for_secret"], risk: "HIGH RISK", language: "en", ...more }));
+const advice = (summary, ...steps) => says(JSON.stringify({ summary, steps }));
+
+test("advice is written for the situation", async () => {
+  const app = setup(advice("He wants to enter your account.", "Block the caller."));
+  assert.deepEqual(await advise(app), { status: 200, summary: "He wants to enter your account.", steps: ["Block the caller."] });
+  assert.ok(app.calls[0].input.messages[1].content.includes("Asks for a secret code"));
+});
+
+test("invented numbers, links and labels are never shown", async () => {
+  const bad = ["Call 9800000000 now.", "Call 1930 now.", "९८०० मा फोन", "Open pay-now.com today.", "See https://a.b now.", "Mail a@b.co now.", "Give [CODE] to them.", "x".repeat(300)];
+  const app = setup(advice("He wants to enter your account.", ...bad, "Block the caller."));
+  assert.deepEqual((await advise(app, { message: "call 9800000000 or 1930" })).steps, ["Block the caller."]);
+  assert.equal((await advise(setup(advice("Call 1930.", "Block the caller.")))).error, "no_answer");
+});
+
+test("amounts from the message may be repeated, also in thousands", async () => {
+  const app = setup(advice("They want your 50,000 rupees for a 300% profit.", "Keep your money."));
+  assert.equal((await advise(app, { message: "५० हजार for 300% profit" })).status, 200);
+});
+
+test("advice in the wrong letters is not shown", async () => {
+  assert.equal((await advise(setup(advice("He wants your account.", "Block him.")), { language: "ne" })).error, "no_answer");
+  assert.equal((await advise(setup(advice("eSewa को नाममा ठगी हुन सक्छ।", "फोन काट्नुहोस्।")), { language: "ne" })).status, 200);
+});
+
+test("advice hides private details, uses the limit and refuses bad requests", async () => {
+  const app = setup(advice("He wants your account.", "Block him."), { AI_VISITOR_LIMIT: 1 });
+  await advise(app, { message: "He called from 9800000000" });
+  assert.ok(!JSON.stringify(app.calls).includes("9800000000"));
+  assert.equal((await advise(app)).error, "visitor_limit");
+  for (const wrong of [{ risk: "NO WARNING SIGNS FOUND" }, { language: "constructor" }, { signs: "x" }, { message: 5 }])
+    assert.equal((await advise(app, wrong)).status, 400);
+});

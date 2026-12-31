@@ -19,11 +19,13 @@ const memory = {
 let code = pickLanguage();
 let country = pickCountry();
 let result = null;
+let explained = {}; // advice for this situation in each language: a promise, then the text, or null if there is none
 let shown = { status: null, error: null };
 let recorder = null; // records first, then sends: used when live speech is missing
 let live = null; // live speech: words appear while the person talks
 let busy = false;
 let choices = []; // languages offered on the answer: theirs and English
+let unsure = null; // what we heard, when it made no sense or sounded like another language
 let spoke = false; // they used their voice, so we also speak the answer
 let speaking = false;
 const happened = new Set(), done = new Set();
@@ -81,6 +83,7 @@ function draw() {
   if (busy) $("check").textContent = say("checking");
   notice("status", shown.status);
   notice("error", shown.error);
+  drawUnsure();
   chips($("happened"), questions, (name) => texts.reasons[name], happened);
   chips($("done"), Object.keys(DID), say, done, drawSteps);
   $("country").replaceChildren(...countries.map((c) => option(c.code, c.name)), option("", say("other_country")));
@@ -104,6 +107,26 @@ function drawSteps() {
   list($("steps"), [...order, 3].map((s) => (typeof s === "number" ? help[s] : say(s))));
 }
 
+/** Asks for advice about this person's own situation. The fixed advice is already on the page. */
+async function explain() {
+  if (!result || !["HIGH RISK", "BE CAREFUL"].includes(result.risk)) return;
+  const answers = explained, language = code;
+  answers[language] ??= ask("/api/explain", {
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: result.message, signs: result.signs, risk: result.risk, language }),
+    signal: AbortSignal.timeout?.(20_000),
+  }).catch(() => null);
+  drawResult();
+  if (answers[language] instanceof Promise) answers[language] = await answers[language];
+  if (answers === explained) drawResult();
+}
+
+/** Everything the answer says, line by line, for reading aloud and sharing. */
+function answerLines() {
+  const texts = languages[code], own = explained[code];
+  return [texts.risk[result.risk], ...(own?.summary ? [own.summary] : reasons()), texts.advice[result.risk], ...(own?.steps ?? [])];
+}
+
 const reasons = () =>
   result.signs.map((name) => languages[code].reasons[name].replace("{brand}", () => result.brand ?? ""));
 
@@ -117,12 +140,16 @@ function drawResult() {
   list($("reasons"), reasons());
   $("advisory").hidden = !result.signs.includes("reported_link"); // Google asks us to show this
   $("advice").textContent = texts.advice[result.risk];
+  const own = explained[code], waiting = own instanceof Promise;
+  $("situation").hidden = !own;
+  $("situation").textContent = waiting ? say("writing_advice") : own?.summary ?? "";
+  $("own-steps").hidden = $("ai-wrote").hidden = !own?.steps;
+  list($("own-steps"), own?.steps ?? []);
   const limit = ["daily_limit", "visitor_limit"].includes(result.ai);
   $("partly").hidden = ["used", "not_needed"].includes(result.ai);
   $("partly").textContent = say(limit ? "limit" : "partly");
   $("link-failed").hidden = result.google !== "no_answer";
-  const lines = [texts.risk[result.risk], ...reasons(), texts.advice[result.risk]];
-  $("share").href = "https://wa.me/?text=" + encodeURIComponent(lines.join("\n"));
+  $("share").href = "https://wa.me/?text=" + encodeURIComponent(answerLines().join("\n"));
   $("listen").hidden = !voice();
   $("no-voice").hidden = !!voice();
   $("listen-text").textContent = say(speaking ? "stop" : "listen");
@@ -137,7 +164,7 @@ function drawResult() {
       code = choice; // for this answer only: the menu at the top is what we remember
       draw();
       $("answers").querySelector("[aria-pressed=true]").focus();
-      if (again) speak();
+      explainThenSpeak(again);
     };
     return button;
   }));
@@ -146,28 +173,50 @@ function drawResult() {
 // --- Reading the answer aloud ------------------------------------------------
 const voice = () => findVoice(globalThis.speechSynthesis?.getVoices() ?? [], code);
 
+let lastSpeech = null; // the last line waiting to be read: replaced by every new reading, and by silence
+
 function quiet() {
   speaking = false;
+  lastSpeech = null;
   globalThis.speechSynthesis?.cancel();
+}
+
+/** Reads the warning at once, then the advice for this situation when it is ready. */
+async function explainThenSpeak(aloud) {
+  if (aloud) speak();
+  const asked = result, language = code, reading = lastSpeech, had = explained[code]?.steps;
+  await explain();
+  const own = explained[language];
+  // Not if they stopped it, started to speak, or changed the answer meanwhile
+  if (reading && !had && own && reading === lastSpeech && asked === result && language === code) readLines([own.summary, ...own.steps]);
 }
 
 /** Reads the answer, and the next steps if they said what they already did. */
 function speak() {
-  const chosen = voice();
-  if (!result || !chosen) return;
+  if (!result || !voice()) return;
   quiet();
-  const texts = languages[code];
-  const lines = [texts.risk[result.risk], ...reasons(), texts.advice[result.risk]];
+  const lines = answerLines();
   if (done.size) lines.push(say("steps_title"), ...Array.from($("steps").children, (item) => item.textContent));
+  readLines(lines);
+}
+
+/** One line at a time, because some browsers stop in the middle of long speech. */
+function readLines(lines) {
+  const chosen = voice();
+  if (!chosen) return;
   speaking = true;
-  // One line at a time, because some browsers stop in the middle of long speech
-  lines.forEach((line, i) => {
+  for (const line of lines) {
     const speech = new SpeechSynthesisUtterance(line);
     speech.voice = chosen;
     speech.lang = chosen.lang;
-    if (i === lines.length - 1) speech.onend = () => { speaking = false; drawResult(); };
+    speech.onend = () => {
+      if (speech !== lastSpeech) return;
+      speaking = false;
+      drawResult();
+    };
+    lastSpeech = speech;
     speechSynthesis.speak(speech);
-  });
+  }
   drawResult();
 }
 
@@ -185,6 +234,7 @@ $("language").onchange = (event) => {
   memory.set("language", code);
   if (!memory.get("spoken") && !live && !recorder) $("spoken").value = spokenDefault();
   draw();
+  explain();
 };
 $("country").onchange = (event) => {
   country = event.target.value;
@@ -204,6 +254,7 @@ $("form").onsubmit = async (event) => {
   if (busy || recorder || live) return;
   const message = $("message").value;
   quiet();
+  setUnsure(null);
   notice("error", null);
   notice("status", null);
   if (!message.trim() && !happened.size) return notice("error", "err_empty");
@@ -214,6 +265,8 @@ $("form").onsubmit = async (event) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message, happened: [...happened] }),
     });
+    result.message = message;
+    explained = {};
     done.clear();
     // Answer in the message's language, unless the person chose one. English is always offered.
     const theirs = [result.language, guessLanguage(message), spoke && $("spoken").value.split("-")[0], code]
@@ -223,7 +276,7 @@ $("form").onsubmit = async (event) => {
     draw();
     $("result").focus();
     $("result").scrollIntoView({ block: "start" });
-    if (spoke) speak();
+    explainThenSpeak(spoke);
   } catch (error) {
     notice("error", error.reason === "too_long" ? "err_long" : "err_failed");
   } finally {
@@ -233,7 +286,7 @@ $("form").onsubmit = async (event) => {
 
 function setBusy(value) {
   busy = value;
-  for (const id of ["check", "speak", "spoken"]) $(id).disabled = value;
+  for (const id of ["check", "speak", "spoken", "again"]) $(id).disabled = value;
   $("check").textContent = say(value ? "checking" : "check");
 }
 
@@ -242,13 +295,13 @@ let afterConsent = null;
 
 function withConsent(action) {
   notice("error", null);
-  if (memory.get("voice-consent-2") === "yes") return action();
+  if (memory.get("voice-consent-3") === "yes") return action();
   afterConsent = action;
   $("consent").hidden = false;
   $("agree").focus();
 }
 $("agree").onclick = () => {
-  memory.set("voice-consent-2", "yes");
+  memory.set("voice-consent-3", "yes");
   $("consent").hidden = true;
   afterConsent?.();
 };
@@ -256,8 +309,12 @@ $("cancel").onclick = () => { $("consent").hidden = true; };
 $("speak").onclick = () => {
   if (live) live.finish();
   else if (recorder) recorder.stop();
-  else withConsent(LiveSpeech ? listen : record);
+  else startVoice();
 };
+function startVoice() {
+  setUnsure(null);
+  withConsent(LiveSpeech ? listen : record);
+}
 
 const spokenDefault = () =>
   SPOKEN.find((l) => l === memory.get("spoken")) ?? SPOKEN.find((l) => l.startsWith(code + "-"));
@@ -268,6 +325,72 @@ $("spoken").replaceChildren(...SPOKEN.map((l) => {
 }));
 $("spoken").value = spokenDefault();
 $("spoken").onchange = (event) => memory.set("spoken", event.target.value);
+
+const spokenCode = () => $("spoken").value.split("-")[0].replace("fil", "tl"); // the AI's name for Filipino
+
+/** Asks the AI if the words make sense, and only then puts them in the box. `before` is what was there already. */
+async function review(guesses, before) {
+  const box = $("message");
+  const put = (words) => { box.value = [before, words].filter(Boolean).join("\n").slice(0, 5000); };
+  put(guesses[0]);
+  notice("error", null);
+  notice("status", "understanding");
+  setBusy(true);
+  $("check").textContent = say("check");
+  box.readOnly = true;
+  let answer;
+  try {
+    answer = await ask("/api/understand", {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ heard: guesses, language: spokenCode() }),
+      signal: AbortSignal.timeout?.(12_000),
+    });
+  } catch {
+    answer = { clear: true, text: guesses[0], otherLanguage: null }; // no AI: the person checks the words
+  }
+  setBusy(false);
+  box.readOnly = false;
+  const other = SPOKEN.find((l) => answer.otherLanguage && l.startsWith(answer.otherLanguage.replace("tl", "fil") + "-"));
+  put(answer.clear ? answer.text : "");
+  if (answer.clear) spoke = true;
+  notice("status", answer.clear ? "review" : null);
+  notice("error", answer.clear ? null : "unclear");
+  if (!answer.clear || other) setUnsure({ words: guesses[0], clear: answer.clear, other, before, put });
+  if (answer.clear) box.focus();
+  else $(other ? "switch" : "retry").focus();
+}
+
+function setUnsure(value) {
+  unsure = value;
+  drawUnsure();
+}
+
+function drawUnsure() {
+  $("unsure").hidden = !unsure;
+  if (!unsure) return;
+  const { words, clear, other } = unsure;
+  const name = other && Array.from($("spoken").options).find((o) => o.value === other).text;
+  $("heard").hidden = $("retry").hidden = $("use").hidden = clear;
+  $("heard").textContent = `“${words}”`;
+  $("maybe").hidden = $("switch").hidden = !other;
+  $("maybe").textContent = other ? say("maybe_language").replace("{language}", () => name) : "";
+  $("switch").textContent = other ? say("speak_in").replace("{language}", () => name) : "";
+}
+$("retry").onclick = startVoice;
+$("switch").onclick = () => {
+  $("spoken").value = unsure.other;
+  memory.set("spoken", unsure.other);
+  $("message").value = unsure.before;
+  startVoice();
+};
+$("use").onclick = () => {
+  unsure.put(unsure.words);
+  spoke = true;
+  setUnsure(null);
+  notice("error", null);
+  notice("status", "review");
+  $("message").focus();
+};
 
 /** Shows whether we are listening. */
 function setListening(on) {
@@ -282,19 +405,21 @@ function setListening(on) {
 function listen() {
   quiet(); // or the microphone would hear our own voice
   const box = $("message");
-  let kept = box.value.trim() ? box.value.trim() + "\n" : "";
+  const before = box.value.trim();
+  let kept = before ? before + "\n" : "";
+  let heard = ["", "", ""], now = ["", "", ""]; // the browser's best guesses, for all the talking and since the last pause
   let wanted = true, pauses = 0, failed = null, timer;
   const speech = new LiveSpeech();
   speech.lang = $("spoken").value;
   speech.interimResults = true;
+  speech.maxAlternatives = heard.length;
   // Android repeats words in continuous mode, so there we listen one sentence at a time
   speech.continuous = !/Android/i.test(navigator.userAgent);
-  let words = "";
 
   speech.onresult = (event) => {
     pauses = 0;
-    words = Array.from(event.results, (r) => r[0].transcript.trim()).join(" ");
-    box.value = (kept + words).slice(0, 5000);
+    now = now.map((_, i) => Array.from(event.results, (r) => (r[i] ?? r[0]).transcript.trim()).join(" "));
+    box.value = (kept + now[0]).slice(0, 5000);
     box.scrollTop = box.scrollHeight;
   };
   speech.onerror = (event) => {
@@ -305,9 +430,11 @@ function listen() {
   };
   // Browsers stop by themselves after a pause, so start again until the person taps Stop
   speech.onend = () => {
-    if (words) kept = (kept + words + " ").slice(0, 5000);
-    else pauses++;
-    words = "";
+    if (now[0]) {
+      kept = (kept + now[0] + " ").slice(0, 5000);
+      heard = heard.map((words, i) => `${words} ${now[i]}`.trim());
+    } else pauses++;
+    now = now.map(() => "");
     if (wanted && pauses < 3) {
       try { return speech.start(); } catch { failed = "restart"; }
     }
@@ -321,14 +448,12 @@ function listen() {
     speech.abort();
     setListening(false);
     notice("status", null);
-    box.value = kept.trim();
+    box.value = before;
+    if (heard[0]) return review([...new Set(heard)], before);
     if (failed === "not-allowed" || failed === "audio-capture") return notice("error", "err_mic");
     // This browser cannot do live speech, or not in this language: record instead
-    if (failed && !box.value) return record();
-    if (!box.value) return notice("error", "err_no_speech");
-    spoke = true;
-    notice("status", "review");
-    box.focus();
+    if (failed) return record();
+    notice("error", "err_no_speech");
   };
   live = {
     finish() {
@@ -386,15 +511,9 @@ async function sendVoice(audio, type) {
   notice("status", "working_voice");
   setBusy(true);
   $("check").textContent = say("check");
-  const language = $("spoken").value.split("-")[0].replace("fil", "tl"); // Whisper's name for Filipino
   try {
-    const { text } = await ask("/api/transcribe?language=" + language, { headers: { "Content-Type": type }, body: audio });
-    const box = $("message");
-    box.value = [box.value.trim(), text].filter(Boolean).join("\n").slice(0, 5000);
-    spoke = true;
-    notice("status", "review");
-    setBusy(false);
-    box.focus();
+    const { text } = await ask("/api/transcribe?language=" + spokenCode(), { headers: { "Content-Type": type }, body: audio });
+    await review([text], $("message").value.trim());
   } catch (error) {
     notice("status", null);
     const known = { voice_limit: "err_voice_limit", voice_too_long: "err_voice_long", no_speech: "err_no_speech" };
@@ -407,6 +526,8 @@ async function sendVoice(audio, type) {
 $("again").onclick = () => {
   quiet();
   spoke = false;
+  unsure = null;
+  explained = {};
   result = null;
   happened.clear();
   done.clear();

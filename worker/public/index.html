@@ -40,6 +40,16 @@
     <p id="status" class="note" role="status" hidden></p>
     <p id="error" class="error" role="alert" hidden></p>
 
+    <div id="unsure" class="note" role="group" aria-labelledby="error status" hidden>
+      <p id="heard" dir="auto"></p>
+      <p id="maybe"></p>
+      <div class="row">
+        <button type="button" id="switch"></button>
+        <button type="button" id="retry" class="soft" data-text="speak_again"></button>
+        <button type="button" id="use" class="soft" data-text="use_anyway"></button>
+      </div>
+    </div>
+
     <details>
       <summary data-text="call_title"></summary>
       <div id="happened" class="chips"></div>
@@ -54,10 +64,13 @@
         <span id="answers"></span>
       </div>
       <h2 id="risk"></h2>
+      <p id="situation" role="status" hidden></p>
       <div id="why"><h3 data-text="why"></h3><ul id="reasons"></ul></div>
       <p id="advisory" class="hint" hidden><a href="https://developers.google.com/safe-browsing/v4/advisory" target="_blank" rel="noreferrer" lang="en" dir="ltr">Advisory provided by Google</a></p>
       <h3 data-text="do_now"></h3>
       <p id="advice"></p>
+      <ul id="own-steps" hidden></ul>
+      <p id="ai-wrote" class="hint" data-text="ai_wrote" hidden></p>
       <p id="partly" class="hint" hidden></p>
       <p id="no-voice" class="hint" data-text="no_voice" hidden></p>
       <p id="link-failed" class="hint" data-text="link_failed" hidden></p>

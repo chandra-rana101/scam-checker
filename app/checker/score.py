@@ -34,7 +34,7 @@ def check(message, happened=(), use_ai=False, visitor=None):
         risk = "HIGH RISK"
     elif score >= CAREFUL:
         risk = "BE CAREFUL"
-    elif not text.strip() or (ai_status != "used" and not understands(text)):
+    elif not text.strip() or ai_status == "not_understood" or (ai_status != "used" and not understands(text)):
         risk = "COULD NOT CHECK"
     else:
         risk = "NO WARNING SIGNS FOUND"  # never "SAFE": we can miss things

@@ -44,7 +44,7 @@ export async function check(message, { happened = [], askAI, isReported } = {}) 
   const risk =
     score >= HIGH ? "HIGH RISK"
     : score >= CAREFUL ? "BE CAREFUL"
-    : !text.trim() || (ai !== "used" && !understands(text)) ? "COULD NOT CHECK"
+    : !text.trim() || ai === "not_understood" || (ai !== "used" && !understands(text)) ? "COULD NOT CHECK"
     : "NO WARNING SIGNS FOUND"; // never "SAFE": we can miss things
   const signs = Object.keys(found).sort((a, b) => found[b] - found[a]);
   return { risk, score, signs, brand: links.brand, language, ai, google };
