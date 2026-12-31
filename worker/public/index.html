@@ -4,27 +4,45 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Is this a scam?</title>
-  <meta name="description" content="Tell us what happened, by voice, text or link, and see if it looks like a scam.">
-  <link rel="icon" href="icon.svg">
+  <meta name="description" content="Got a strange call, message or link? Check it free, by voice or text, in 7 languages. No account needed.">
+  <meta name="theme-color" content="#ffc233">
+  <!-- The picture and text people see when they share the link. The addresses must be complete: change them if yours is different -->
+  <link rel="canonical" href="https://is-this-a-scam.pages.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Is this a scam?">
+  <meta property="og:title" content="Is this a scam? Check before you pay or reply">
+  <meta property="og:description" content="Got a strange call, message or link? Check it free, by voice or text, in 7 languages. No account needed.">
+  <meta property="og:url" content="https://is-this-a-scam.pages.dev/">
+  <meta property="og:image" content="https://is-this-a-scam.pages.dev/preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Is this a scam? Free check by voice, text or link.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" type="module"></script>
 </head>
 <body>
 <main>
   <header>
-    <h1 data-text="title">Is this a scam?</h1>
+    <h1><a href="./"><img src="icon.svg" alt=""><span data-text="title">Is this a scam?</span></a></h1>
     <select id="language" aria-label="Language"></select>
   </header>
   <noscript><p class="error">Please turn on JavaScript to use this page.</p></noscript>
 
   <form id="form">
     <p id="intro" data-text="intro"></p>
+    <p id="trust" data-text="trust"></p>
+    <div id="ask">
     <label for="message" class="hidden" data-text="intro"></label>
-    <textarea id="message" rows="5" dir="auto" maxlength="5000" aria-describedby="hint"></textarea>
+    <textarea id="message" rows="5" dir="auto" maxlength="5000" autocomplete="off" aria-describedby="hint"></textarea>
     <p id="hint" class="hint" data-text="secret_hint"></p>
 
     <div class="row voice">
-      <button type="button" id="speak" class="soft"><span aria-hidden="true">🎤</span> <span id="speak-text" data-text="speak"></span> <span id="clock"></span></button>
+      <button type="button" id="speak" class="soft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.900V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.100A7 7 0 0 0 19 11z"/></svg> <span id="speak-text" data-text="speak"></span> <span id="clock"></span></button>
       <div>
         <label for="spoken" data-text="speak_language"></label>
         <select id="spoken"></select>
@@ -55,9 +73,11 @@
       <div id="happened" class="chips"></div>
     </details>
     <button id="check" class="main" data-text="check"></button>
+    </div>
   </form>
 
   <section id="result" tabindex="-1" hidden>
+    <button type="button" id="back" class="soft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.700 5.300a1 1 0 0 1 0 1.400L10.400 12l5.300 5.300a1 1 0 0 1-1.400 1.400l-6-6a1 1 0 0 1 0-1.400l6-6a1 1 0 0 1 1.400 0z"/></svg><span data-text="back"></span></button>
     <div id="card" class="card">
       <div id="answer-in" role="group" aria-labelledby="answer-label">
         <span id="answer-label" class="hint" data-text="answer_in"></span>
@@ -75,7 +95,7 @@
       <p id="no-voice" class="hint" data-text="no_voice" hidden></p>
       <p id="link-failed" class="hint" data-text="link_failed" hidden></p>
       <div class="row">
-        <button type="button" id="listen" class="soft" hidden><span aria-hidden="true">🔊</span> <span id="listen-text" data-text="listen"></span></button>
+        <button type="button" id="listen" class="soft" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500v15a1 1 0 0 1-1.600.8L5.700 16.500H3a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h2.700l4.700-3.800a1 1 0 0 1 1.600.8zm3.300 3.300a1 1 0 0 1 1.400 0 6 6 0 0 1 0 8.400 1 1 0 1 1-1.400-1.400 4 4 0 0 0 0-5.600 1 1 0 0 1 0-1.400zm3-3a1 1 0 0 1 1.400 0 10.200 10.200 0 0 1 0 14.400 1 1 0 1 1-1.400-1.400 8.200 8.200 0 0 0 0-11.600 1 1 0 0 1 0-1.400z"/></svg> <span id="listen-text" data-text="listen"></span></button>
         <a id="share" class="button soft" target="_blank" rel="noreferrer" data-text="share"></a>
       </div>
     </div>

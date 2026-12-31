@@ -31,7 +31,7 @@ function replyText(reply) {
 }
 
 /** Asks the AI for a JSON object. `take` uses one check from the daily limit and returns "ok" or the name of the limit. */
-export async function askJSON(env, instructions, content, take) {
+export async function askJSON(env, instructions, content, take, size = 1000, ms = 10_000) {
   const allowed = await take();
   if (allowed !== "ok") throw new AIError(allowed);
   try {
@@ -42,8 +42,8 @@ export async function askJSON(env, instructions, content, take) {
       ],
       reasoning_effort: "low", // faster, and uses less of the free allowance
       temperature: 0,
-      max_tokens: 1000,
-    }, 10_000);
+      max_tokens: size,
+    }, ms);
     const text = replyText(reply);
     return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
   } catch {
