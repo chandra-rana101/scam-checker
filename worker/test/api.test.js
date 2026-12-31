@@ -164,3 +164,14 @@ test("the AI is told which links are real, and never fooled by @ or copies", asy
   assert.deepEqual(sent[0], ["esewa.com.np"]);
   assert.ok(!sent[1]?.length);
 });
+
+test("floods from one address are stopped before anything is used", async () => {
+  const app = setup(found());
+  const keys = [];
+  app.env.FLOOD = { limit: async ({ key }) => ({ success: keys.push(key) <= 2 }) };
+  assert.equal((await app.ask(UNCLEAR)).status, 200);
+  assert.equal((await app.ask(UNCLEAR)).status, 200);
+  const third = await app.ask(UNCLEAR);
+  assert.deepEqual([third.status, third.error, app.calls.length], [429, "busy", 2]);
+  assert.equal(keys[0], "203.0.113.7");
+});

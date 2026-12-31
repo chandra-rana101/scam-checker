@@ -9,6 +9,7 @@ Tell it what happened by typing, speaking or pasting a link. It says if it looks
 | Folder | What it is |
 |---|---|
 | `worker/` | **The main app.** Page, live voice and AI. Runs on your computer and on Cloudflare's free plan |
+| `address/` | The public address on Cloudflare Pages. It only passes visits on to the app |
 | `app/` | An older Python version, text only. For Docker and AWS |
 | `data/` | Scam rules, brands, wording and reporting contacts. **Both apps use these files** |
 | `infra/aws/` | Terraform files for AWS. Not tested on a real account yet |
@@ -21,7 +22,7 @@ You need [Node.js](https://nodejs.org) 22 or newer and a free [Cloudflare](https
 git clone https://github.com/chandra-rana101/scam-checker.git
 cd scam-checker/worker
 npm install
-npx wrangler login     # once: opens your browser
+npx wrangler login --scopes account:read user:read workers_scripts:write pages:write     # once: opens your browser
 npm run dev
 ```
 
@@ -58,7 +59,15 @@ cd worker
 npm run deploy
 ```
 
-The app opens at `https://scam-checker.YOUR-NAME.workers.dev`. Anyone with the link can use it, and their checks use your free allowance.
+**The first time only,** create the public address. The name must be free, so choose your own, and write the same name in `address/wrangler.jsonc`:
+
+```
+cd ../address
+npx --prefix ../worker wrangler pages project create YOUR-NAME --production-branch main --force
+npx --prefix ../worker wrangler pages deploy --branch main
+```
+
+The app opens at `https://YOUR-NAME.pages.dev`. Ours is <https://is-this-a-scam.pages.dev>. After that, `npm run deploy` in `worker/` is enough. Anyone with the link can use the app, and their checks use your free allowance.
 
 Voice recordings and text checks share Cloudflare's free 10,000 AI units a day, also when you test on your computer. The limits in `worker/wrangler.jsonc` are chosen to stay below that: 200 text checks and one hour of recordings a day. When they run out, the fixed rules still answer.
 

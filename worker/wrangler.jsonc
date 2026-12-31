@@ -4,12 +4,15 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "workers_dev": true,
+  // People visit through ../address, so the app has no address of its own
+  "workers_dev": false,
   "preview_urls": false,
   "assets": { "directory": "./public" },
   "ai": { "binding": "AI" },
   "durable_objects": { "bindings": [{ "name": "LIMITS", "class_name": "Limits" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Limits"] }],
+  // Requests a minute from one address, to stop floods. Homes and mobile networks can share one
+  "ratelimits": [{ "name": "FLOOD", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }],
   // Only our own lines are logged. Requests are not, because they hold visitor addresses.
   "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   // Chosen to stay inside the free 10,000 AI units a day (text about 30 each, voice about 47 a minute)

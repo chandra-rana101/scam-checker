@@ -9,6 +9,9 @@
     "test": "npm run data && node --test",
     "deploy": "npm test && NODE_OPTIONS=--network-family-autoselection-attempt-timeout=5000 wrangler deploy"
   },
+  "overrides": {
+    "ws": "8.23.4"
+  },
   "devDependencies": {
     "smol-toml": "1.9.1",
     "wrangler": "4.177.0"

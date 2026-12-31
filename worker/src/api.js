@@ -108,6 +108,7 @@ export async function handle(request, env, counter) {
   // Other websites may not use up our free allowance through a visitor's browser
   if (request.headers.get("Origin") !== url.origin) return reply({ error: "bad_request" }, 403);
   try {
+    if (env.FLOOD && !(await env.FLOOD.limit({ key: visitorAddress(request) })).success) return reply({ error: "busy" }, 429);
     return await route(request, env, counter);
   } catch (error) {
     // The error text could contain the visitor's message, so log only its type
