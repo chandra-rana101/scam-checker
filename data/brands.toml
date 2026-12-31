@@ -69,3 +69,219 @@ name = "Dubai Police"
 words = ["dubaipolice"]
 inside = true
 domains = ["dubaipolice.gov.ae"]
+
+[[brand]]
+name = "Nabil Bank"
+words = ["nabilbank"]
+inside = true
+domains = ["nabilbank.com"]
+
+[[brand]]
+name = "Himalayan Bank"
+words = ["himalayanbank"]
+inside = true
+domains = ["himalayanbank.com"]
+
+[[brand]]
+name = "Everest Bank"
+words = ["everestbank"]
+inside = true
+domains = ["everestbankltd.com"]
+
+[[brand]]
+name = "Nepal Investment Mega Bank"
+words = ["nimb"]
+inside = false
+domains = ["nimb.com.np"]
+
+[[brand]]
+name = "Siddhartha Bank"
+words = ["siddharthabank"]
+inside = true
+domains = ["siddharthabank.com"]
+
+[[brand]]
+name = "Prabhu Bank"
+words = ["prabhubank"]
+inside = true
+domains = ["prabhubank.com"]
+
+[[brand]]
+name = "Machhapuchchhre Bank"
+words = ["machbank"]
+inside = true
+domains = ["machbank.com"]
+
+[[brand]]
+name = "Nepal Telecom"
+words = ["nepaltelecom", "ntc"]
+inside = false
+domains = ["ntc.net.np"]
+
+[[brand]]
+name = "Fonepay"
+words = ["fonepay"]
+inside = true
+domains = ["fonepay.com"]
+
+[[brand]]
+name = "IME"
+words = ["imepay", "imeremit"]
+inside = true
+domains = ["imepay.com.np", "imeremit.com.np"]
+
+[[brand]]
+name = "Nepal Police"
+words = ["nepalpolice"]
+inside = true
+domains = ["nepalpolice.gov.np"]
+
+[[brand]]
+name = "Emirates Post"
+words = ["emiratespost"]
+inside = true
+domains = ["emiratespost.ae"]
+
+[[brand]]
+name = "UAE Pass"
+words = ["uaepass"]
+inside = true
+domains = ["uaepass.ae"]
+
+[[brand]]
+name = "First Abu Dhabi Bank"
+words = ["bankfab"]
+inside = true
+domains = ["bankfab.com"]
+
+[[brand]]
+name = "Mashreq"
+words = ["mashreq", "mashreqbank"]
+inside = true
+domains = ["mashreq.com", "mashreqbank.com"]
+
+[[brand]]
+name = "ADIB"
+words = ["adib"]
+inside = false
+domains = ["adib.ae"]
+
+[[brand]]
+name = "Dubai Islamic Bank"
+words = ["dubaiislamicbank"]
+inside = true
+domains = ["dib.ae"]
+
+[[brand]]
+name = "RAKBANK"
+words = ["rakbank"]
+inside = true
+domains = ["rakbank.ae"]
+
+[[brand]]
+name = "DEWA"
+words = ["dewa"]
+inside = false
+domains = ["dewa.gov.ae"]
+
+[[brand]]
+name = "RTA Dubai"
+words = ["rtadubai", "dubairta", "salik"]
+inside = false
+domains = ["rta.ae", "salik.ae"]
+
+[[brand]]
+name = "ICP (Emirates ID)"
+words = ["emiratesid", "icpuae"]
+inside = true
+domains = ["icp.gov.ae"]
+
+[[brand]]
+name = "WhatsApp"
+words = ["whatsapp"]
+inside = true
+domains = ["whatsapp.com", "whatsapp.net", "wa.me"]
+
+[[brand]]
+name = "Facebook"
+words = ["facebook"]
+inside = true
+domains = ["facebook.com", "facebookmail.com", "fb.com"]
+
+[[brand]]
+name = "Instagram"
+words = ["instagram"]
+inside = true
+domains = ["instagram.com"]
+
+[[brand]]
+name = "Telegram"
+words = ["telegram"]
+inside = false
+domains = ["telegram.org", "telegram.me"]
+
+[[brand]]
+name = "Apple"
+words = ["appleid", "icloud"]
+inside = true
+domains = ["apple.com", "icloud.com"]
+
+[[brand]]
+name = "Microsoft"
+words = ["microsoft"]
+inside = true
+domains = ["microsoft.com", "microsoftonline.com"]
+
+[[brand]]
+name = "PayPal"
+words = ["paypal"]
+inside = true
+domains = ["paypal.com", "paypal.me"]
+
+[[brand]]
+name = "Netflix"
+words = ["netflix"]
+inside = true
+domains = ["netflix.com"]
+
+[[brand]]
+name = "Amazon"
+words = ["amazon"]
+inside = false
+domains = ["amazon.com", "amazon.ae", "amazon.in", "amazon.co.uk", "amazon.de", "amazon.fr", "amazon.es", "amazon.it", "amazon.ca", "amazon.com.au", "amazon.co.jp", "amazon.sa", "amazon.eg"]
+
+[[brand]]
+name = "DHL"
+words = ["dhl"]
+inside = false
+domains = ["dhl.com", "dhl.de"]
+
+[[brand]]
+name = "FedEx"
+words = ["fedex"]
+inside = true
+domains = ["fedex.com"]
+
+[[brand]]
+name = "Aramex"
+words = ["aramex"]
+inside = true
+domains = ["aramex.com"]
+
+[[brand]]
+name = "Binance"
+words = ["binance"]
+inside = true
+domains = ["binance.com"]
+
+[[brand]]
+name = "Western Union"
+words = ["westernunion"]
+inside = true
+domains = ["westernunion.com"]
+
+[[brand]]
+name = "MoneyGram"
+words = ["moneygram"]
+inside = true
+domains = ["moneygram.com"]

@@ -5,6 +5,7 @@ import pytest
 from app.checker.score import check
 
 SCAMS = [
+    "A man from the bank called me and asked for the code he sent to my phone",
     "Your account closes today. Send OTP now",
     "Tell me the 6-digit code you just received",
     "The bank called and asked me for my OTP",

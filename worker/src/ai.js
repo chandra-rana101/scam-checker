@@ -1,0 +1,66 @@
+// The AI understands messages the fixed rules miss.
+// It can only ADD warning signs. It never lowers the risk or writes the answer.
+import { INSTRUCTIONS } from "./instructions.js";
+import { officialHosts } from "./links.js";
+import { clean } from "./privacy.js";
+import { POINTS } from "./rules.js";
+
+/** The text is always one fixed word, so it is safe to log and show. */
+export class AIError extends Error {}
+
+/** Runs a model. If it fails or takes longer than `ms`, tries once more. */
+export async function runModel(env, model, input, ms) {
+  const attempt = async () => {
+    let timer;
+    const late = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("timeout")), ms)));
+    try {
+      return await Promise.race([env.AI.run(model, input), late]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  return attempt().catch(attempt);
+}
+
+/** Models answer in slightly different shapes. */
+function replyText(reply) {
+  const text = reply?.choices?.[0]?.message?.content ?? reply?.response;
+  if (typeof text === "string") return text;
+  if (text && typeof text === "object") return JSON.stringify(text);
+  throw new Error("empty");
+}
+
+/** `take` uses one check from the daily limit and returns "ok" or the name of the limit. */
+export async function readWithAI(message, env, take) {
+  let cleaned;
+  try {
+    cleaned = JSON.stringify({ message: clean(message), official_websites: officialHosts(message) });
+  } catch {
+    throw new AIError("not_sent"); // cleaning failed: send nothing
+  }
+  const allowed = await take();
+  if (allowed !== "ok") throw new AIError(allowed);
+
+  let answer;
+  try {
+    const reply = await runModel(env, env.AI_MODEL, {
+      messages: [
+        { role: "system", content: INSTRUCTIONS },
+        { role: "user", content: cleaned },
+      ],
+      reasoning_effort: "low", // faster, and uses less of the free allowance
+      temperature: 0,
+      max_tokens: 1000,
+    }, 10_000);
+    const text = replyText(reply);
+    answer = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+  } catch {
+    throw new AIError("no_answer"); // the original error could contain private text
+  }
+  if (answer.understood === false) throw new AIError("not_understood");
+  if (answer.understood !== true || !Array.isArray(answer.tricks)) throw new AIError("no_answer");
+  return {
+    tricks: [...new Set(answer.tricks.filter((name) => typeof name === "string" && Object.hasOwn(POINTS, name)))],
+    language: typeof answer.language === "string" ? answer.language.slice(0, 2).toLowerCase() : null,
+  };
+}

@@ -10,7 +10,7 @@ from app import web
 from app.checker import ai
 from app.checker.score import check
 
-UNCLEAR = "Your electricity will be cut tonight. Call this number"
+UNCLEAR = "Hello dear, I am a doctor in the US army. I sent you a box with gold"
 
 
 @pytest.fixture
@@ -88,9 +88,9 @@ def test_server_errors_fall_back_and_never_redirect(server, status):
 
 def test_other_languages(server):
     server.answer = '{"understood": true, "tricks": ["asks_for_secret"]}'
-    assert check("OTP pathau bhancha", use_ai=True)["risk"] == "HIGH RISK"
+    assert check("yo ke ho bhanera sodheko", use_ai=True)["risk"] == "HIGH RISK"
     server.answer = '{"understood": false, "tricks": []}'
-    assert check("OTP pathau bhancha", use_ai=True)["risk"] == "COULD NOT CHECK"
+    assert check("yo ke ho bhanera sodheko", use_ai=True)["risk"] == "COULD NOT CHECK"
 
 
 def test_daily_limit(server, monkeypatch):
@@ -115,7 +115,7 @@ def test_key_and_message_are_not_logged(server, caplog, capfd):
     client = web.app.test_client()
     for status in (200, 500):
         server.status = status
-        reply = client.post("/", data={"message": "Private words: blue elephant tonight"})
+        reply = client.post("/", data={"message": "Private words: blue elephant"})
         assert b"FAKE-SECRET-123" not in reply.data
     text = caplog.text + "".join(capfd.readouterr())
     assert '"ai": "used"' in text and '"ai": "no_answer"' in text

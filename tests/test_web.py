@@ -66,8 +66,8 @@ def test_bad_input_is_refused(client, data):
 
 
 def test_unknown_language_is_not_called_clear():
-    assert check("OTP pathaunus hai")["risk"] == "COULD NOT CHECK"
-    assert check("\u0913\u091f\u0940\u092a\u0940 \u092a\u0920\u093e\u0909\u0928\u0941\u0939\u094b\u0938\u094d")["risk"] == "COULD NOT CHECK"
+    assert check("bholi bhetaula hai")["risk"] == "COULD NOT CHECK"
+    assert check("\u092d\u094b\u0932\u093f \u092d\u0947\u091f\u094c\u0901\u0932\u093e")["risk"] == "COULD NOT CHECK"
 
 
 @pytest.mark.parametrize("piece", ["send ", "a.", "1 ", "otp ", "never share ", "http://", "I am Aa "])

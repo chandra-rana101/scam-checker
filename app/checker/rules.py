@@ -1,6 +1,9 @@
 """The scam rules. Each rule looks for one TRICK, not one exact message."""
 
 import re
+import tomllib
+import unicodedata
+from pathlib import Path
 
 # --- Trick 1: asking for a secret code -------------------------------------
 SECRET = (
@@ -42,44 +45,20 @@ def asks_for_secret(text):
     return PIN_TO_RECEIVE.search(text) is not None
 
 
-# --- Other tricks: a simple pattern is enough -------------------------------
-def pattern(expression):
-    compiled = re.compile(expression)
-    return lambda text: compiled.search(text) is not None
+# --- All tricks: the patterns are shared with the Cloudflare app -------------
+def finder(rule):
+    compiled = [re.compile(unicodedata.normalize("NFKC", p)) for p in rule["patterns"]]
+
+    def finds(text):
+        if rule["name"] == "asks_for_secret" and asks_for_secret(text):
+            return True
+        return any(p.search(text) for p in compiled)
+
+    return finds
 
 
-remote_access = pattern(
-    r"\b(?:install|download|open)\b[^.!?\n]{0,40}\b(?:anydesk|teamviewer|quicksupport|rustdesk)\b"
-    r"|\bshare (?:your|the) screen\b"
-)
-pay_first = pattern(
-    r"\bpay\b[^.!?\n]{0,60}\b(?:processing|registration|release|clearance|customs|deposit|advance)\b"
-)
-asks_for_money = pattern(
-    r"(?<!\bi )(?<!\bwill )\b(?:send|transfer|lend|deposit)\b[^.!?\n]{0,30}"
-    r"(?:\b(?:money|cash)\b|\d{1,3}(?:,\d{2,3})+|\b\d{4,}\b)(?!\s*(?:words?|pages?|letters?|files?|photos?)\b)"
-)
-account_threat = pattern(
-    r"\b(?:account|card|kyc|sim|wallet|service)\b(?:(?!\b(?:request|ticket|order|due|not)\b)[^.!?\n]){0,40}\b(?:block|suspend|expire|close|deactivate|disconnect)(?:d|s|ed)?\b"
-)
-too_good = pattern(
-    r"\b(?:you(?: have|'ve)? won|winner|lottery|lucky draw|claim your (?:prize|reward|gift))\b"
-    r"|\bearn\b[^.!?\n]{0,30}\b(?:daily|per day|a day|every day)\b"
-)
-new_number = pattern(r"\b(?:this is )?my new (?:phone )?number\b")
-urgency = pattern(
-    r"\b(?:today|immediately|urgent(?:ly)?|right now|last chance|limited seats"
-    r"|within \d+ (?:minutes|hours))\b"
-)
-
+ALL = tomllib.loads((Path(__file__).parents[2] / "data" / "rules.toml").read_text("utf-8"))["rule"]
 # (name, points, function that finds the trick). The texts are in data/languages/
-RULES = [
-    ("asks_for_secret", 60, asks_for_secret),
-    ("remote_access", 60, remote_access),
-    ("pay_first", 40, pay_first),
-    ("asks_for_money", 40, asks_for_money),
-    ("account_threat", 40, account_threat),
-    ("too_good", 40, too_good),
-    ("new_number", 30, new_number),
-    ("urgency", 20, urgency),
-]
+RULES = [(rule["name"], rule["points"], finder(rule)) for rule in ALL]
+# Tricks a visitor can tick after a phone call
+QUESTIONS = [rule["name"] for rule in ALL if rule.get("ask", True)]

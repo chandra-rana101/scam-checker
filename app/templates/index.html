@@ -39,7 +39,7 @@
     <textarea id="message" name="message" rows="6" maxlength="{{ max_letters }}"></textarea>
     <fieldset>
       <legend>Was it a phone call? Tick what happened</legend>
-      {% for name, _, _ in rules %}
+      {% for name in questions %}
       <label><input type="checkbox" name="happened" value="{{ name }}"> {{ en.reasons[name] }}</label>
       {% endfor %}
     </fieldset>

@@ -1,68 +1,85 @@
 # Scam Checker
 
-Paste a suspicious message and find out if it looks like a scam, and why.
+Tell it what happened by typing, speaking or pasting a link. It says if it looks like a scam, why, and what to do next. The page and answers come in English, Nepali, Hindi, Arabic, Urdu, Bengali and Spanish.
 
-> **Early version.** Without AI it understands English only. It can miss scams, so "no warning signs found" never means "safe".
+> **Early version.** It can miss scams, so "no warning signs found" never means "safe".
 
-## Run it on your computer
+## What is in this repo
 
-You need Python 3.11 or newer.
+| Folder | What it is |
+|---|---|
+| `worker/` | **The main app.** Page, live voice and AI. Runs on your computer and on Cloudflare's free plan |
+| `app/` | An older Python version, text only. For Docker and AWS |
+| `data/` | Scam rules, brands, wording and reporting contacts. **Both apps use these files** |
+| `infra/aws/` | Terraform files for AWS. Not tested on a real account yet |
 
-```
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/gunicorn app.web:app --bind 127.0.0.1:8080
-```
+## Start the main app
 
-Open <http://127.0.0.1:8080>. Press Ctrl+C to stop. No account or key is needed.
-
-To check one message in the terminal:
-
-```
-python3 check.py "Your account closes today. Send OTP now"
-```
-
-### With Docker
+You need [Node.js](https://nodejs.org) 22 or newer and a free [Cloudflare](https://dash.cloudflare.com/sign-up) account. You do not need an API key or a domain.
 
 ```
-docker compose up --build
+git clone https://github.com/chandra-rana101/scam-checker.git
+cd scam-checker/worker
+npm install
+npx wrangler login     # once: opens your browser
+npm run dev
 ```
 
-It reads `.env` if that file exists.
+Open <http://localhost:8787>. Press Ctrl+C to stop. If it stops with a connection error, run `npm run dev` again.
 
-## Run it on free cloud (Render)
+| Command | What it does |
+|---|---|
+| `npm run dev` | Runs the app with AI |
+| `npm run offline` | Runs it without a Cloudflare account. Fixed rules only |
+| `npm test` | Runs the tests with a pretend AI |
+| `npm run deploy` | Runs the tests, then **puts the app on the internet** in your Cloudflare account |
 
-1. Put your copy of this project on GitHub.
-2. In Render, choose **New > Blueprint** and select it. Render reads `render.yaml`.
-3. Tap **Apply**, wait until it is live, and open the address Render gives you.
-4. To turn on AI, open the service, choose **Environment**, and add `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL`.
+The commands need Linux, macOS or WSL on Windows.
 
-You do not need a database, because nothing is saved. The free plan sleeps after 15 quiet minutes, so the first visit can take about a minute. The daily AI limit is shared by all visitors and starts again when the app restarts. The limit for each visitor is off on Render until we have checked how Render passes on addresses.
+## Secrets: use `.env`
 
-> The Docker setup is tested on every change. Render has not been tested yet.
+**Never commit a key.** Keys go in a file called `.env`, which Git ignores. The repo only has `.env.example`, which shows the names without values.
 
-## Run it on AWS
+| App | Copy this | To this | Needed? |
+|---|---|---|---|
+| Cloudflare | `worker/.env.example` | `worker/.env` | Optional. Finds links already reported as dangerous |
+| Python | `.env.example` | `.env` | Only to turn on AI |
 
-Terraform creates everything. See [docs/aws.md](docs/aws.md). It costs money, and it has not been tested on a real account yet.
+- `.env` is only for your own computer. For the live Cloudflare app, run `npx wrangler secret put SAFE_BROWSING_KEY` in `worker/` and paste the value when asked.
+- **To get a Google key:** in [Google Cloud](https://console.cloud.google.com), create a project and enable **Safe Browsing API**. Then choose **Credentials > Create credentials > API key** and restrict the key to that API. It is free for non-commercial use only.
+- Do not put keys in `wrangler.jsonc`, in the code or in `worker/public`. Those files are public.
+- Before you commit, run `git status` and check that no `.env` file is listed.
+- If a key was ever committed, delete it where you made it and create a new one. Removing it from the files is not enough.
 
-## Turn on AI (optional)
+## Put it on Cloudflare
 
 ```
-cp .env.example .env          # then fill it in
-set -a; . ./.env; set +a
-.venv/bin/python compare.py   # rules only against rules + AI
+cd worker
+npm run deploy
 ```
 
-Start the website from the same terminal. Use `--threads 4` so one slow AI answer does not block other visitors.
+The app opens at `https://scam-checker.YOUR-NAME.workers.dev`. Anyone with the link can use it, and their checks use your free allowance.
 
-The AI only names the tricks it sees. It can add warning signs but never remove them, and `score.py` decides the risk. If the AI fails, the fixed rules still answer.
+Voice recordings and text checks share Cloudflare's free 10,000 AI units a day, also when you test on your computer. The limits in `worker/wrangler.jsonc` are chosen to stay below that: 200 text checks and one hour of recordings a day. When they run out, the fixed rules still answer.
+
+## Change the rules, brands or wording
+
+| To change | Edit |
+|---|---|
+| Scam patterns and points | `data/rules.toml` |
+| Official websites | `data/brands.toml`. Add **real** websites only |
+| Wording or a new language | `data/languages/` |
+| Where to report a scam | `data/report.toml` |
+| Test messages | `data/try_messages.toml`. Use made-up ones, never real private messages |
+
+Then run the tests of both apps. Restart `npm run dev` to see the change.
 
 ## How it works
 
 ```
-message ─┬─ rules.py    finds tricks: asks for a code, rushes you, asks for money
-         ├─ links.py    finds fake brand names and hidden addresses
-         └─ score.py    adds the points and decides the risk
+message ─┬─ rules       finds tricks: asks for a code, rushes you, asks for money
+         ├─ links       finds fake brand names and hidden addresses
+         └─ score       adds the points and decides the risk
 ```
 
 | Points | Result |
@@ -72,45 +89,80 @@ message ─┬─ rules.py    finds tricks: asks for a code, rushes you, asks fo
 | Below 30 | No warning signs found, or could not check |
 
 - It looks for **tricks**, not exact messages.
-- With AI on, `ai.py` finds tricks in many languages. The answers come from fixed texts in `data/languages/`: English, Nepali, Hindi and Arabic. Other languages get an English answer.
+- With AI on, `ai` finds tricks in many languages. The answers come from fixed texts in `data/languages/`. Other languages get an English answer.
 - It lists **real** brand websites in `data/brands.toml`. A link that uses a brand's name but is not on the list gets a warning.
+- The AI can add warning signs but never remove them. If it fails, the fixed rules still answer.
 - It reads links but **never opens them**.
+- With a Google key, the Cloudflare app also asks Google Safe Browsing if a link is already reported.
 
-## Privacy and secrets
+The files have the same names in `worker/src/` and `app/checker/`.
 
-- Messages are not saved or written to logs.
-- Logs contain only the event, the risk, the time taken and the type of an error.
-- `privacy.py` removes cards, phone numbers, codes, emails and some names. With AI on, every message passes through this filter first, and if the filter fails nothing is sent. It misses many names and all addresses.
-- The tests put fake secrets into the app, make it fail, and check that they do not appear in logs or error pages.
+**Live voice** uses the browser's own speech service, so it is free. If the browser does not have one, the page records up to a minute and Whisper turns it into text. The person can correct the text before the check.
 
-## Limits
+**The answer** comes in the person's own language, with a button to switch it to English, in writing and read aloud. If they spoke, it is read aloud by itself. Reading aloud needs a voice for that language on the device. Nepali uses a Hindi voice if there is no Nepali one.
 
-Each visitor gets 10 AI checks a day, and everyone together gets 100. After that, the fixed rules still answer. Change them with `AI_VISITOR_LIMIT` and `AI_DAILY_LIMIT`.
+## Privacy
 
-To count visitors, the app keeps a scrambled form of their internet address in memory only. It is never saved or logged. People who share one address also share the limit.
-
-## Tests
-
-```
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest
-```
-
-The automatic tests use a pretend AI server, so they need no key.
+- Messages and sound are never saved or written to our logs.
+- Cards, phone numbers, codes, emails and some names are removed before the AI reads a message. Many names and all addresses are missed.
+- Private details **cannot** be removed from a voice. It goes to the browser's speech service (such as Google or Apple) or to Cloudflare's AI. The page asks for agreement first.
+- Reading the answer aloud uses the voices of the browser or phone. Some of them work online, and only get our own fixed text.
+- To look up a link, we send Google only the first 4 bytes of its hashes, never the link.
+- To count visitors, the Cloudflare app keeps a scrambled form of their internet address until the end of the day (UTC). The Python app keeps it in memory only.
 
 ## Results so far
 
-Checked on 27 December 2026 with `gpt-oss-120b` on Cloudflare Workers AI. These 16 messages were written after the last change to the rules, so nothing was adjusted to fit them:
+Checked on 27 December 2026 with `gpt-oss-120b` on Cloudflare Workers AI, before the shared rules in `data/rules.toml`. These 16 messages were written after the last change to the rules, so nothing was adjusted to fit them:
 
 | | Rules only | Rules + AI |
 |---|---|---|
 | Scams that got a warning | 0 of 8 | 8 of 8 |
 | Normal messages correctly cleared | 6 of 8 | 8 of 8 |
 
-With AI, all 54 messages in `data/try_messages.toml` gave the right result, but earlier ones were used to improve the app, so they prove less. All of them are made up. This is a small test, not proof that it catches every real scam. Run `compare.py` to repeat it.
+With AI, all 54 messages that were in `data/try_messages.toml` that day gave the right result, but earlier ones were used to improve the app, so they prove less. All of them are made up. This is a small test, not proof that it catches every real scam. Run `compare.py` to repeat it.
+
+Checked again on 31 December 2026 with the Cloudflare app, on 32 new messages written by a different AI model:
+
+| | Rules only | Rules + AI |
+|---|---|---|
+| Scams that got a warning | 11 of 16 | 16 of 16 |
+| Normal messages with no warning | 16 of 16 | 16 of 16 |
+
+The rules were improved after the "rules only" test, so it cannot be repeated with the same messages. These are still made up. Recorded voice was only tested with computer voices in English and Spanish. Live voice was only tested with a pretend speech service.
 
 ## Not built yet
 
-Live scam lists, website age, and fixed rules for other languages.
+- Website age
+- Checking if a company is officially registered
 
-The Nepali, Hindi and Arabic answers still need checking by native speakers.
+**Needs help from people:** native speakers to check every language except English, tests of voice with real speakers, and regular checks of `data/report.toml`.
+
+# The Python version
+
+You need Python 3.11 or newer. Run these in the main folder.
+
+```
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/gunicorn app.web:app --bind 127.0.0.1:8080 --threads 4
+```
+
+Open <http://127.0.0.1:8080>. No key is needed without AI.
+
+| To do this | Run |
+|---|---|
+| Check one message | `python3 check.py "Send me your OTP"` |
+| Run the tests | `.venv/bin/python -m pytest` |
+| Use Docker | `docker compose up --build` |
+
+**To turn on AI,** fill in `.env`, then load it and start the website from the same terminal:
+
+```
+cp .env.example .env
+set -a; . ./.env; set +a
+.venv/bin/python compare.py   # rules only against rules + AI
+```
+
+Docker reads `.env` by itself. By default each visitor gets 10 AI checks a day, and everyone together 100. The counts start again when the app restarts.
+
+**AWS:** see [docs/aws.md](docs/aws.md). It costs money.

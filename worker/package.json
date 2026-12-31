@@ -1,0 +1,16 @@
+{
+  "name": "scam-checker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/data.mjs",
+    "dev": "npm run data && NODE_OPTIONS=--network-family-autoselection-attempt-timeout=5000 wrangler dev",
+    "offline": "npm run data && wrangler dev --local",
+    "test": "npm run data && node --test",
+    "deploy": "npm test && NODE_OPTIONS=--network-family-autoselection-attempt-timeout=5000 wrangler deploy"
+  },
+  "devDependencies": {
+    "smol-toml": "1.9.1",
+    "wrangler": "4.177.0"
+  }
+}
