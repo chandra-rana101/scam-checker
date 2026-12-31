@@ -98,6 +98,18 @@ def copied_brand(host):
     return None
 
 
+ACTION = re.compile(r"\b(?:verify|log ?in|sign in|update|confirm|claim|pay|unlock|activate|refund)\b", re.I)
+
+
+def is_known(host):
+    return any(is_official(host, brand) for brand in BRANDS)
+
+
+def official_hosts(message):
+    """The links in a message that are real websites of brands we know."""
+    return sorted({host for host, has_at in find_hosts(message) if host and not has_at and is_known(host)})
+
+
 def is_ip(host):
     try:
         ipaddress.ip_address(host)
@@ -125,4 +137,6 @@ def check_links(message):
             found["fake_letters"] = 40
         if host.lower().removeprefix("www.") in SHORTENERS:
             found["short_link"] = 30
+        if not is_known(host) and ACTION.search(URL.sub(" ", message)):
+            found["unknown_link"] = 30
     return found, copied

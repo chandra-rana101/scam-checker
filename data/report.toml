@@ -1,0 +1,22 @@
+# Where to report a scam. Checked on 31 December 2026 where noted. Check again regularly.
+[[country]]
+code = "NP"
+name = "Nepal"
+lines = ["Nepal Police Cyber Bureau: cyberbureau@nepalpolice.gov.np", "Police: 100"]
+[[country]]
+code = "AE"
+name = "United Arab Emirates"
+# 8002626 and 2828 were seen on adpolice.gov.ae
+lines = ["Aman (Abu Dhabi Police): 8002626, SMS 2828", "Dubai Police eCrime: ecrimehub.gov.ae", "Emergency: 999"]
+[[country]]
+code = "IN"
+name = "India"
+lines = ["Cybercrime helpline: 1930", "cybercrime.gov.in"]
+[[country]]
+code = "GB"
+name = "United Kingdom"
+lines = ["Report Fraud: reportfraud.police.uk"]
+[[country]]
+code = "US"
+name = "United States"
+lines = ["reportfraud.ftc.gov", "FBI: ic3.gov"]

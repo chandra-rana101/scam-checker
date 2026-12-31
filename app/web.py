@@ -12,7 +12,7 @@ from werkzeug.exceptions import HTTPException
 from app.checker import ai
 from app.checker.language import LANGUAGES, in_language
 from app.checker.privacy import clean
-from app.checker.rules import RULES
+from app.checker.rules import QUESTIONS
 from app.checker.score import check
 from app.visitor import visitor_id
 
@@ -35,7 +35,7 @@ app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
 
 def page(status=200, **values):
     return render_template(
-        "index.html", rules=RULES, languages=LANGUAGES, en=LANGUAGES["en"], max_letters=MAX_LETTERS, ai_on=ai.enabled(), **values
+        "index.html", questions=QUESTIONS, languages=LANGUAGES, en=LANGUAGES["en"], max_letters=MAX_LETTERS, ai_on=ai.enabled(), **values
     ), status
 
 
@@ -48,7 +48,7 @@ def home():
 def check_message():
     started = time.monotonic()
     message = request.form.get("message", "")
-    happened = [name for name, *_ in RULES if name in request.form.getlist("happened")]
+    happened = [name for name in QUESTIONS if name in request.form.getlist("happened")]
 
     if len(message) > MAX_LETTERS:
         return page(400, error=f"Please use fewer than {MAX_LETTERS} letters.")

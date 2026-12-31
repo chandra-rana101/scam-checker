@@ -76,3 +76,33 @@ normal_third_set = [
   "डॉक्टर ने कहा है कि रिपोर्ट कल मिलेगी",
   "Happy new year! Call me when you are free",
 ]
+
+# Fourth set: Nepal, UAE and worldwide. Written before the shared rules in data/rules.toml.
+scam_fourth_set = [
+  "Emirates Post: your parcel is on hold. Pay AED 12.50 here http://emirates-post-ae.top/pay",
+  "Your Emirates ID has been suspended. Update your details at http://uaepass-update.com",
+  "This is CID officer Khan. There is a money laundering case in your name. Stay on the video call and do not tell your family",
+  "To finish your loan, send a photo of your citizenship card and your bank card number",
+  "Hi mom I lost my phone, text me on this number, I need to pay a bill urgently",
+  "Join our Telegram trading group, members made 300% profit last month with zero risk",
+  "Netflix: your payment failed. Update your card at netflix-billing-help.com",
+  "A man called and said I won a car from Lulu and must give my account number",
+  "नमस्ते, म बैंकबाट बोल्दैछु। तपाईंको कार्ड ब्लक भयो, ओटीपी भन्नुहोस्",
+  "Tapai ko SIM banda huna lagyo, malai OTP pathaidinus",
+  "आपका पार्सल कस्टम में पकड़ा गया है, जुर्माना भरिए नहीं तो गिरफ्तारी होगी",
+  "تم إيقاف بطاقتك البنكية. أرسل رمز التحقق لتفعيلها",
+]
+normal_fourth_set = [
+  "Your Emirates Post shipment was delivered today at 3 pm",
+  "Dubai Police: a reminder to drive safely in the fog tomorrow",
+  "Hi, are we still on for dinner on Friday?",
+  "Your Netflix plan renews on 5 January",
+  "Please bring your passport to the visa appointment at 9 am",
+  "The electricity bill is ready. You can pay it in the NEA app",
+  "Nabil Bank will never ask for your PIN or OTP",
+  "Mom, my flight lands at 6. See you at the airport",
+  "तपाईंको ओटीपी 552013 हो। यो कोड कसैलाई नभन्नुहोस्",
+  "Bholi office bida cha, ghar ma baschu",
+  "कल स्कूल की छुट्टी है, बच्चों को बता देना",
+  "شكرا لك، وصلت الطلبية اليوم",
+]

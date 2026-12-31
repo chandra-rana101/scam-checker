@@ -5,7 +5,7 @@ from app.checker.ai import TRICKS
 from app.checker.language import LANGUAGES, in_language
 from app.checker.score import check
 
-LINK_SIGNS = {"copied_brand", "broken_link", "hidden_address", "ip_address", "fake_letters", "short_link"}
+LINK_SIGNS = {"copied_brand", "broken_link", "hidden_address", "ip_address", "fake_letters", "short_link", "unknown_link", "reported_link"}
 
 
 @pytest.mark.parametrize("code", LANGUAGES)

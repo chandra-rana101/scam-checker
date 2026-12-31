@@ -9,11 +9,11 @@ import unicodedata
 from app.checker.links import URL, split_url
 from app.checker.text import INVISIBLE
 
-SECRET_WORD = r"(?:otp|pin|cvv|cvc|code|password|passcode)"
+SECRET_WORD = r"(?:otp|pin|cvv|cvc|code|password|passcode|ओटीपी|ओटिपी|पिन|कोड|رمز|كود)"
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 PASSWORD = re.compile(r"\b(password|passcode)(\s*(?:is|:|=)\s*)\S+", re.I)
-CODE_AFTER = re.compile(rf"\b({SECRET_WORD}\b[^\d\n]{{0,25}})\d(?:[ -]?\d){{2,7}}\b", re.I)
-CODE_BEFORE = re.compile(rf"\b\d(?:[ -]?\d){{2,7}}\b(?=[^\d\n]{{0,25}}\b{SECRET_WORD}\b)", re.I)
+CODE_AFTER = re.compile(rf"(?<!\w)({SECRET_WORD}(?!\w)[^\d\n]{{0,25}})\d(?:[ -]?\d){{2,7}}\b", re.I)
+CODE_BEFORE = re.compile(rf"\b\d(?:[ -]?\d){{2,7}}\b(?=[^\d\n]{{0,25}}(?<!\w){SECRET_WORD}(?!\w))", re.I)
 LONG_NUMBER = re.compile(r"\+?\(?\d(?:[ .()/-]{0,2}\d){6,}")
 NAME = re.compile(
     r"\b((?:[Mm]y name is|[Tt]his is|I am|I'm|I\u2019m)\s+)"

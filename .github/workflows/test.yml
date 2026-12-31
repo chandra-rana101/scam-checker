@@ -22,6 +22,20 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest
 
+  cloudflare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npm test
+      - run: npx wrangler deploy --dry-run
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 10

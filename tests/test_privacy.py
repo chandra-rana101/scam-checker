@@ -17,6 +17,7 @@ from app.checker.privacy import clean
     ("482913 is your verification code", "482913"),
     ("My PIN is \u096a\u096e\u0968\u0967", "4821"),
     ("My PIN is \u096a\u096e\u0968\u0967", "\u096a\u096e\u0968\u0967"),
+    ("मेरो ओटीपी ४८२९१३ हो", "482913"),
     ("password: Hunter2!", "Hunter2"),
     ("Write to sita.test@example.com", "sita"),
     ("Hi, my name is Sita Example", "Sita"),

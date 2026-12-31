@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Is this a scam?</title>
+  <meta name="description" content="Tell us what happened, by voice, text or link, and see if it looks like a scam.">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1 data-text="title">Is this a scam?</h1>
+    <select id="language" aria-label="Language"></select>
+  </header>
+  <noscript><p class="error">Please turn on JavaScript to use this page.</p></noscript>
+
+  <form id="form">
+    <p id="intro" data-text="intro"></p>
+    <label for="message" class="hidden" data-text="intro"></label>
+    <textarea id="message" rows="5" dir="auto" maxlength="5000" aria-describedby="hint"></textarea>
+    <p id="hint" class="hint" data-text="secret_hint"></p>
+
+    <div class="row voice">
+      <button type="button" id="speak" class="soft"><span aria-hidden="true">🎤</span> <span id="speak-text" data-text="speak"></span> <span id="clock"></span></button>
+      <div>
+        <label for="spoken" data-text="speak_language"></label>
+        <select id="spoken"></select>
+      </div>
+    </div>
+    <div id="consent" class="note" hidden>
+      <p data-text="consent"></p>
+      <div class="row">
+        <button type="button" id="agree" data-text="agree"></button>
+        <button type="button" id="cancel" class="soft" data-text="cancel"></button>
+      </div>
+    </div>
+    <p id="status" class="note" role="status" hidden></p>
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <details>
+      <summary data-text="call_title"></summary>
+      <div id="happened" class="chips"></div>
+    </details>
+    <button id="check" class="main" data-text="check"></button>
+  </form>
+
+  <section id="result" tabindex="-1" hidden>
+    <div id="card" class="card">
+      <div id="answer-in" role="group" aria-labelledby="answer-label">
+        <span id="answer-label" class="hint" data-text="answer_in"></span>
+        <span id="answers"></span>
+      </div>
+      <h2 id="risk"></h2>
+      <div id="why"><h3 data-text="why"></h3><ul id="reasons"></ul></div>
+      <p id="advisory" class="hint" hidden><a href="https://developers.google.com/safe-browsing/v4/advisory" target="_blank" rel="noreferrer" lang="en" dir="ltr">Advisory provided by Google</a></p>
+      <h3 data-text="do_now"></h3>
+      <p id="advice"></p>
+      <p id="partly" class="hint" hidden></p>
+      <p id="no-voice" class="hint" data-text="no_voice" hidden></p>
+      <p id="link-failed" class="hint" data-text="link_failed" hidden></p>
+      <div class="row">
+        <button type="button" id="listen" class="soft" hidden><span aria-hidden="true">🔊</span> <span id="listen-text" data-text="listen"></span></button>
+        <a id="share" class="button soft" target="_blank" rel="noreferrer" data-text="share"></a>
+      </div>
+    </div>
+    <div class="card">
+      <h3 data-text="done_title"></h3>
+      <div id="done" class="chips"></div>
+      <div id="steps-box" class="urgent" role="status" hidden>
+        <h3 data-text="steps_title"></h3>
+        <ol id="steps"></ol>
+      </div>
+      <h3 data-text="report_title"></h3>
+      <label for="country" data-text="country"></label>
+      <select id="country"></select>
+      <ul id="contacts"></ul>
+    </div>
+    <button type="button" id="again" class="main" data-text="again"></button>
+  </section>
+
+  <footer>
+    <p data-text="privacy"></p>
+    <p id="privacy-links" data-text="privacy_links"></p>
+    <p id="unchecked" data-text="unchecked" hidden></p>
+  </footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,9 @@
+node_modules/
+.wrangler/
+.env
+.env.*
+!.env.example
+.dev.vars*
+# Made from ../data by "npm run data"
+src/data.js
+public/texts.json
