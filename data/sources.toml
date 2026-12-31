@@ -1,0 +1,16 @@
+# Public news feeds we read once a day to learn about new scams. Only titles and short summaries are read.
+# Before adding one, check that the site's robots.txt allows it. `all = true` means every item is about scams.
+source = [
+  { name = "Kathmandu Post", place = "Nepal", url = "https://kathmandupost.com/rss" },
+  { name = "Onlinekhabar English", place = "Nepal", url = "https://english.onlinekhabar.com/feed" },
+  { name = "Onlinekhabar", place = "Nepal", url = "https://www.onlinekhabar.com/feed" },
+  { name = "NepaliTelecom", place = "Nepal", url = "https://www.nepalitelecom.com/feed" },
+  { name = "The Himalayan Times", place = "Nepal", url = "https://thehimalayantimes.com/rssFeed/15" },
+  { name = "Gulf News", place = "UAE", url = "https://gulfnews.com/feed" },
+  { name = "Khaleej Times", place = "UAE", url = "https://www.khaleejtimes.com/api/v1/collections/uae.rss" },
+  { name = "Federal Trade Commission", place = "United States", url = "https://consumer.ftc.gov/blog/gd-rss.xml" },
+  { name = "Financial Conduct Authority", place = "United Kingdom", url = "https://www.fca.org.uk/news/rss.xml" },
+  { name = "FraudSMART", place = "Ireland", url = "https://www.fraudsmart.ie/feed/" },
+  { name = "SABRIC", place = "South Africa", url = "https://www.sabric.co.za/feed/" },
+  { name = "Malwarebytes", place = "Worldwide", url = "https://www.malwarebytes.com/blog/feed/index.xml" },
+]

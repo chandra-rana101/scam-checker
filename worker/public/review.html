@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>New scams to review</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="review.js" type="module"></script>
+</head>
+<body>
+<main>
+  <header><h1><a href="./"><img src="icon.svg" alt=""><span>New scams to review</span></a></h1></header>
+  <form id="login" class="card">
+    <label for="key">Your review key</label>
+    <input id="key" type="password" autocomplete="current-password" required>
+    <button class="main">Open</button>
+  </form>
+  <p id="message" class="note" role="status" hidden></p>
+  <div id="book" class="card" hidden>
+    <p>Approve a note only if it is true. Approved notes help the app warn people. You can change the words first.</p>
+    <p id="news" class="hint"></p>
+    <button type="button" id="read" class="soft">Read the news now</button>
+    <h2 id="waiting-title"></h2>
+    <div id="waiting"></div>
+    <form id="add">
+      <label for="text">Add one yourself: paste a warning, or tell how the scam works</label>
+      <textarea id="text" rows="4" maxlength="3000" required></textarea>
+      <button class="main">Write a note</button>
+    </form>
+    <h2 id="approved-title"></h2>
+    <div id="approved"></div>
+  </div>
+</main>
+</body>
+</html>

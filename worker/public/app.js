@@ -132,6 +132,7 @@ const reasons = () =>
 
 function drawResult() {
   $("result").hidden = !result;
+  $("form").hidden = !!result; // one thing at a time
   if (!result) return;
   const texts = languages[code];
   $("card").className = "card " + result.risk.split(" ")[0].toLowerCase();
@@ -149,7 +150,7 @@ function drawResult() {
   $("partly").hidden = ["used", "not_needed"].includes(result.ai);
   $("partly").textContent = say(limit ? "limit" : "partly");
   $("link-failed").hidden = result.google !== "no_answer";
-  $("share").href = "https://wa.me/?text=" + encodeURIComponent(answerLines().join("\n"));
+  $("share").href = "https://wa.me/?text=" + encodeURIComponent([...answerLines(), "", `${say("title")} ${location.origin}`].join("\n"));
   $("listen").hidden = !voice();
   $("no-voice").hidden = !!voice();
   $("listen-text").textContent = say(speaking ? "stop" : "listen");
@@ -274,8 +275,9 @@ $("form").onsubmit = async (event) => {
     choices = [...new Set([theirs, code, "en"])];
     if (!memory.get("language")) code = theirs;
     draw();
-    $("result").focus();
-    $("result").scrollIntoView({ block: "start" });
+    history.pushState("result", ""); // so the phone's own back button returns to the form
+    scrollTo({ top: 0 });
+    $("result").focus({ preventScroll: true });
     explainThenSpeak(spoke);
   } catch (error) {
     notice("error", error.reason === "too_long" ? "err_long" : "err_failed");
@@ -523,7 +525,21 @@ async function sendVoice(audio, type) {
   }
 }
 
+/** Back to the form, with what they wrote still there. */
+$("back").onclick = () => history.back();
+addEventListener("popstate", () => {
+  if (!result) return;
+  quiet();
+  explained = {};
+  result = null;
+  notice("status", null);
+  draw();
+  scrollTo({ top: 0 });
+  $("message").focus({ preventScroll: true });
+});
+
 $("again").onclick = () => {
+  if (history.state === "result") history.replaceState(null, "");
   quiet();
   spoke = false;
   unsure = null;

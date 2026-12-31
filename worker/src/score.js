@@ -31,6 +31,7 @@ export async function check(message, { happened = [], askAI, isReported } = {}) 
       try {
         const answer = await askAI(message);
         for (const name of answer.tricks) found[name] ??= POINTS[name]; // AI only adds, never removes
+        if (answer.knownTrick) found.known_trick = 40; // enough to warn by itself, not enough for HIGH RISK
         language = answer.language;
         ai = "used";
       } catch (error) {

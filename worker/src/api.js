@@ -1,7 +1,9 @@
-// The four things the page can ask for. Messages and recordings are never saved or logged.
+// What the pages can ask for. Messages and recordings are never saved or logged.
 import { AIError, readWithAI, runModel } from "./ai.js";
 import { ANSWER_LANGUAGES, explain } from "./explain.js";
 import { hasReportedLink } from "./reported.js";
+import { isKnownTrick } from "./notebook.js";
+import { review } from "./review.js";
 import { QUESTIONS } from "./rules.js";
 import { check } from "./score.js";
 import { understand } from "./understand.js";
@@ -113,7 +115,10 @@ async function checkMessage(request, env, counter) {
   const take = taker(request, env, counter);
   const result = await check(message, {
     happened,
-    askAI: env.AI && ((m) => readWithAI(m, env, take)),
+    askAI: env.AI && (async (m) => {
+      const [answer, knownTrick] = await Promise.all([readWithAI(m, env, take), isKnownTrick(m, env)]);
+      return { ...answer, knownTrick };
+    }),
     isReported: env.SAFE_BROWSING_KEY && ((m) => hasReportedLink(m, env.SAFE_BROWSING_KEY)),
   });
   writeLog("checked", { risk: result.risk, ai: result.ai, google: result.google, ms: Date.now() - started });
@@ -153,7 +158,17 @@ async function transcribe(request, env, counter) {
   return text ? reply({ text }) : reply({ error: "no_speech" }, 422);
 }
 
-const ROUTES = { "/api/check": checkMessage, "/api/transcribe": transcribe, "/api/understand": understandVoice, "/api/explain": explainResult };
+/** Only for the owner. */
+async function reviewNotes(request, env) {
+  const { body, refused } = await readJSON(request);
+  if (refused) return refused;
+  const [status, answer] = await review(body, env);
+  writeLog("review", { status });
+  return reply(answer, status);
+}
+
+const ROUTES = {
+  "/api/review": reviewNotes, "/api/check": checkMessage, "/api/transcribe": transcribe, "/api/understand": understandVoice, "/api/explain": explainResult };
 
 export async function handle(request, env, counter) {
   const url = new URL(request.url);
