@@ -14,7 +14,7 @@ patterns = [
   '\bask(?:s|ed|ing)?(?: me| us)? (?:for|to (?:send|share|tell|give|read)(?: him| her| them)?) (?:the|a|my|that) (?:secret |sms |security )?code\b(?! review)',
   '(?:ओटीपी|ओटिपी|otp|पिन|पासवर्ड|सीवीवी|गोप्य कोड|कोड)[^।.!?\n]{0,25}(?<!न)(?:पठाउनु|पठाइदिनु|भन्नुहोस्|भन्नुस्|दिनुहोस्|दिनुस्|पठाऊ)',
   '(?:ओटीपी|otp|पिन|पासवर्ड|सीवीवी|कोड)[^।.!?\n]{0,15}(?<!न )(?<!मत )(?:बताइए|बताइये|बताओ|बताएं|भेजें|भेजो|भेजिए|भेज दें|भेज दो|साझा करें|दीजिए)',
-  '(?<!لا )(?<!ولا )(?:أرسل|ارسل|أعطني|اعطني|أخبرني|زودنا|شارك)[^.!?؟\n]{0,25}(?:رمز|الرمز|كلمة المرور|الرقم السري|otp)',
+  '(?<!لا )(?<!ولا )(?:أرسل|ارسل|أعطني|اعطني|أخبرني|زودنا|(?<!ت)شارك)[^.!?؟\n]{0,25}(?:رمز|الرمز|كلمة المرور|الرقم السري|otp)',
   '\b(?:otp|pin|password|code)\b[^.!?\n]{0,15}\b(?:pathau|pathaunu|pathaunus|pathaunuhos|pathaidinu|pathaidinus|pathaidinuhos|dinus|dinuhos|bhannus|bhannuhos|bhej do|bhejo|bhejiye|batao|bataiye|bata do)\b',
   # The person describes it: "someone asked for my OTP"
   '(?:ओटीपी|ओटिपी|otp|पिन|पासवर्ड|सीवीवी|कोड)[^।.!?\n]{0,20}(?:माग्यो|मागे|मागिर|माग्नु|सोध्यो|सोधे)',
@@ -23,7 +23,15 @@ patterns = [
   '(?:او ٹی پی|otp|پن|پاس ورڈ|کوڈ)[^۔.!?\n]{0,15}(?<!نہیں )(?:مانگا|مانگ رہ|مانگی|پوچھا|بتائیں|بھیجیں)',
   '(?:ওটিপি|otp|পিন|পাসওয়ার্ড|কোড)[^।.!?\n]{0,15}(?:চেয়েছ|চাইছ|চাইল|পাঠান|বলুন)',
   '\b(?:me|nos) (?:pidió|pidieron|pide|piden|está pidiendo) [^.!?\n]{0,20}(?:código|clave|contraseña|\bpin\b|\botp\b)',
-  '\b(?:otp|pin|password|code)\b[^.!?\n]{0,15}\b(?:magyo|mage|mageko|magdai|manga|maanga|mang rah[ae])\b',
+  '\b(?:otp|pin|password|code)\b[^.!?\n]{0,15}\b(?:magyo|mage|mageko|magdai|manga|maanga|mang rah[ae])\b(?![^\n]{0,30}\b(?:nadinu|nadinus|nadinuhos|kahilei|mat dena)\b)',
+  '(?<!never )(?<!not )(?<!or )\b(?:forward|send|share|tell|give|read)\b[^.!?\n]{0,25}\b\d[- ]?digit (?:number|pin)\b',
+  '(?<!never )(?<!not )(?<!or )\b(?:wants?|asks?|asked|asking|send|tell|give|read|share)\b(?:(?!\bcall)[^.,!?\n]){0,40}\b(?:numbers?|digits|code) (?:on|from|behind) (?:the back of )?(?:my|your|the) (?:bank |debit |credit )?card\b',
+  '(?:कार्डको पछाडि|कार्ड के पीछे)[^।.!?\n]{0,25}(?:माग्यो|मागे|भन्नुहोस्|पठाउनुहोस्|मांगा|माँगा|बताइए|बताएं)',
+  '(?<!never )(?<!not )\b(?:share|send|tell|give|forward|read)\b[^.!?\n]{0,15}\b(?:it|that|the code|the number)\b[^.!?\n]{0,20}\bwithin \d+ (?:minutes?|hours?)\b',
+  '\b(?:sent|send)\b[^.!?\n]{0,20}\bcode\b[^.!?\n]{0,30}\bby mistake\b',
+  '(?:\bcode\b|\botp\b|ओटीपी|कोड)[^।\n]{0,60}(?<!न)(?:पठाइदिनु|पठाइदे|भन्दे|भनिदे|भर्नुस्|भर्नुहोस्|हाल्नुस्|हाल्नुहोस्)',
+  '\bqr\b[^।\n]{0,30}\bpin\b[^।\n]{0,15}(?:हाल्नु|राख्नु|डालो|डालें|डालिए)',
+  '\bread me\b[^.!?\n]{0,20}\b(?:\d+[- ]?digit|id|code|number)\b',
 ]
 
 [[rule]]
@@ -33,6 +41,16 @@ patterns = [
   '\b(?:install|download|open)\b[^.!?\n]{0,40}\b(?:anydesk|teamviewer|quicksupport|rustdesk)\b',
   '\bshare (?:your|the) screen\b',
   '(?:एनीडेस्क|anydesk|टीमभ्युअर|teamviewer|rustdesk)[^।.!?\n]{0,25}(?:डाउनलोड|इन्स्टल|इंस्टॉल|राख्नु)',
+  '(?:फोन|बैंक)[^।.!?\n]{0,60}(?:एप|app)[^।.!?\n]{0,15}(?:राख्न|डाउनलोड|इन्स्टल)[^।.!?\n]{0,10}(?:भन्यो|भने|लगायो)',
+  '(?!.*\b(?:play store|app store)\b)\b(?:whatsapp|sms|message|caller|called|link)\b[^\n]{0,80}\b(?:told|telling|tells|asked|asking|asks|said|saying|wants)\b[^\n]{0,60}\b(?:install|download)\b[^.!?\n]{0,25}\b(?:app|apk)\b',
+  '(?:व्हाट्सएप|ह्वाट्सएप|whatsapp|मेसेज|म्यासेज|लिंक)[^।\n]{0,80}(?:एप|app|apk)[^।\n]{0,15}(?:इन्स्टल|डाउनलोड|राख्न)[^।\n]{0,15}(?:भन्यो|भने|भनेको|लगायो)',
+  '\b(?:sent|send|gave)\b[^\n]{0,15}\b(?:file|apk)\b[^\n]{0,60}\b(?:bank|esewa|khalti|wallet)\b[^\n]{0,10}\bapp\b',
+  '(?:\b(?:link|whatsapp|sms)\b|लिंक)[^\n]{0,15}(?:bata|se|ma|बाट|से)\b[^\n]{0,40}\bdownload\b',
+  '\bdownload\b[^.!?\n]{0,20}\b(?:quick ?support|support viewer|remote|screen shar\w+)\b',
+  '(?:anydesk|teamviewer|quicksupport|एनीडेस्क)[^।\n]{0,25}(?:download|install)',
+  '\bis app ko download\b|इस ऐप को डाउनलोड',
+  '(?:\bdial\b|डायल)[^\n]{0,20}[*](?:21|61|62|67|401)[*]',
+  '(?:\bsim\b|\b[45]g\b|सिम)[^\n]{0,60}(?:\bdial\b|डायल)',
 ]
 
 [[rule]]
@@ -43,6 +61,8 @@ patterns = [
   '(?:नागरिकता|राहदानी|खाता नम्बर|कार्ड नम्बर)[^।.!?\n]{0,30}(?<!न)(?:पठाउनु|पठाइदिनु|दिनुहोस्|दिनुस्)',
   '(?:आधार|पासपोर्ट|खाता नंबर|कार्ड नंबर)[^।.!?\n]{0,25}(?:भेजें|भेजो|भेजिए|बताइए|बताएं)',
   '(?<!لا )(?:أرسل|ارسل|حدث|حدّث|أدخل)[^.!?؟\n]{0,30}(?:جواز|الهوية|رقم الحساب|رقم البطاقة|بياناتك)',
+  '(?<!never )(?<!not )\b(?:reply|respond) with\b[^.!?\n]{0,20}\b(?:bank|card|account|personal) (?:details|information|info|number)\b',
+  '\b(?:bank|account|khata|esewa|khalti)\b[^.!?\n]{0,30}\bverify\b[^.!?\n]{0,30}\blink\b',
 ]
 
 [[rule]]
@@ -54,6 +74,10 @@ patterns = [
   '\b(?:arrest warrant|digital arrest|legal action (?:against|will))\b',
   '(?:प्रहरी|पुलिस|कस्टम|भन्सार|सीबीआई|अदालत)[^\n]{0,60}(?:पक्राउ|गिरफ्तार|मुद्दा|जुर्माना|वारेन्ट|वारंट|छुड़ाना)',
   '(?:الشرطة|الجمارك|المحكمة|النيابة)[^\n]{0,60}(?:اعتقال|القبض|غرامة|قضية ضدك)',
+  '\b(?:cyber ?crime|cyber (?:cell|police|branch|bureau)|narcotics|interpol)\b[^\n]{0,100}\b(?:laundering|arrest|transfer|video call|case)\b',
+  '\b(?:customs|airport|police)\b[^\n]{0,60}\bor (?:else )?(?:a )?(?:police )?(?:case|jail|arrest)\b',
+  '\b(?:tax|police|court|customs|immigration)\b[^\n]{0,60}\b(?:go to jail|will be arrested|come to arrest|jail)\b',
+  '(?:छोरा|छोरी|बेटे|बेटी|भाइ|भाई)[^\n]{0,30}(?:प्रहरी|पुलिस)[^\n]{0,60}(?:पैसा|पैसे)',
 ]
 
 [[rule]]
@@ -66,10 +90,29 @@ patterns = [
   '\b(?:buy|pay for)\b[^.!?\n]{0,40}\b(?:training|starter|registration) (?:kit|material|package)\b',
   '\b(?:visa|permit|licen[cs]e|passport)\b[^\n]{0,80}\bit is done\b',
   '\btop up your (?:wallet|account)\b',
-  '(?:पार्सल|चिट्ठा|भिसा|जागिर|ऋण)[^\n]{0,60}(?:शुल्क|पैसा तिर्नु|पैसा पठाउनु)',
+  '(?:पार्सल|चिट्ठा|भिसा|जागिर|ऋण)[^\n]{0,60}(?:शुल्क|पैसा तिर्नु|पैसा पठाउनु)(?! पर्दैन)',
   '(?:पार्सल|लॉटरी|वीजा|नौकरी|लोन|इनाम)[^\n]{0,60}(?:शुल्क|फीस|पैसे भेज|जुर्माना भर)',
   '(?:رسوم|رسم)[^.!?؟\n]{0,30}(?:التسجيل|الشحن|التخليص|الجمارك|الإفراج)',
   '\bpahila\b[^.!?\n]{0,25}\bpathau',
+  '\b(?:unpaid|outstanding|overdue)\b[^\n]{0,80}\bhttps?:',
+  '\bpay\b[^.!?\n]{0,30}\b(?:insurance|shipping|courier|delivery)\b[^.!?\n]{0,50}\b(?:refund|reimburse|pay you back)\b',
+  '\b(?:owner|landlord|landlady)\b[^.!?\n]{0,40}\b(?:abroad|overseas)\b[^.!?\n]{0,60}\b(?:deposit|advance|post the keys|send the keys)\b',
+  '\bloan\b[^\n]{0,80}\bpay\b[^.!?\n]{0,20}\b(?:fee|charge|insurance)\b',
+  '(?:जागिर|विदेश|ऋण)[^\n]{0,60}(?:जम्मा गर्नु|तिर्नु(?! पर्दैन))',
+  'पार्सल[^\n]{0,60}(?:भन्सार तिर्न|शुल्क तिर्न)(?!ु पर्दैन)',
+  '(?:सुरुमा|शुरुमा|पहिला|पहिले|अगाडि)[^।\n]{0,60}(?:ट्याक्स|डिपोजिट)[^।\n]{0,25}(?:तिर्नु|डिपोजिट|जम्मा|पठाउनु|गर्नुपर्)(?![^।\n]{0,15}पर्दैन)',
+  '(?:पहले|शुरू में)[^।\n]{0,60}(?:टैक्स|डिपॉजिट)(?![^।\n]{0,25}नहीं)',
+  '\b(?:gst|tax|customs|courier|visa|clearance|file charge|processing)\b[^\n]{0,80}\b(?:bhejiye|bhejo|bhejnu|pathau\w*|tirnu\w*)\b',
+  '(?:\bgst\b|\btax\b|\badvance\b|ट्याक्स|टैक्स|एडवांस|एड्भान्स)[^।\n]{0,30}(?<!न)(?:पठाउनु|बुझाउनु|तिर्नु(?! पर्दैन)|भेजो|भेजिए|भेजें|देऊ)',
+  '(?:पहिला|पहिले|सुरुमा|पहले)[^।\n]{0,40}(?:\badvance\b|एडवांस|\bcash\b|शुल्क)[^।\n]{0,20}(?<!न)(?:बुझाउनु|तिर्नु(?! पर्दैन)|देऊ|पठाउनु|भेजो|भेजिए|दो\b)',
+  '(?:जागिर|\bjob\b|\bvisa\b|भिसा)[^\n]{0,80}(?:पहिला|पहिले)[^।\n]{0,40}(?:देऊ|दिनु|बुझाउनु|पठाउनु)',
+  '\b(?:want|try|tried|wanted|trying)\b[^.!?\n]{0,15}\b(?:take out|withdraw)\b[^\n]{0,40}\b(?:tax|fee|pay|deposit)\b|\bto withdraw\b[^\n]{0,30}\b(?:pay|deposit|fee)\b',
+  '\b(?:put|deposit|add|top up)\b[^.!?\n]{0,15}\b(?:my own|your own|own) money\b',
+  '\b(?:work permit|visa)\b[^\n]{0,100}\b(?:pay|deposit)\b[^\n]{0,40}\b(?:now|no receipt|first|advance)\b',
+  '\b(?:owner|landlord|room|flat|apartment)\b[^\n]{0,80}\b(?:booking|token|advance|deposit)\b[^\n]{0,40}\b(?:without seeing|before (?:seeing|viewing)|to (?:hold|block|reserve))\b',
+  '\b(?:paid|sent money|transferred)\b[^\n]{0,60}\b(?:block(?:ed)? me|page is gone|stopped replying|address was fake|never (?:came|arrived|delivered|sent))\b',
+  '(?:سيارة|الشقة|شقة|وظيفة|أموالك|قرض)[^\n]{0,80}(?:العربون|رسوم|ادفع|اشحن|حوّل|حول)',
+  '(?:sending|bring|get|return|recover)\b[^.!?\n]{0,15}\bmy money back\b[^\n]{0,40}\b(?:pay|fee)\b',
 ]
 
 [[rule]]
@@ -85,13 +128,25 @@ patterns = [
   '(?:पैसे|रुपये|रुपए)[^।.!?\n]{0,15}(?<!मत )(?:भेजो|भेजिए|भेज दो|भेज दें|भेजें)',
   '(?<!لا )(?:أرسل|ارسل|حول|حوّل)[^.!?؟\n]{0,25}(?:المال|مبلغ|درهم|دولار|ريال)',
   '\b\d{4,}\b[^.!?\n]{0,25}\b(?:pathau|pathaunus|pathaunuhos|pathaidinu|pathaidinus|gardinu|bhej do|bhejo)\b',
+  '\b(?:move|transfer|put)\b[^.!?\n]{0,30}\b(?:money|savings|funds|balance)\b[^.!?\n]{0,20}\b(?:safe|secure|new) account\b',
+  '\b(?:i love you|my love|darling|sweetheart)\b[^\n]{0,100}\b(?:pay|send|help|lend)\b[^\n]{0,30}[$£€]? ?\d{3,}',
+  '\bmet online\b[^\n]{0,80}\b(?:pay|send|lend|money)\b',
+  '\bqr code\b[^.!?\n]{0,20}\bto (?:receive|get|claim|accept)\b[^.!?\n]{0,15}\b(?:money|payment|refund|prize|cash|reward)\b',
+  '\bpaid too much\b[^\n]{0,20}\bmistake\b[^\n]{0,40}\b(?:return|refund|send)\b',
+  '\b(?:bill|rent|fees?|emergency)\b[^\n]{0,60}\b(?:return|pay you back|give it back)\b[^.!?\n]{0,15}\b(?:tomorrow|soon|tonight|later|next week)\b',
+  '\b(?:urgent|quick)\b[^.!?\n]{0,15}\b(?:transfer|payment)\b[^\n]{0,80}\b(?:not (?:to )?(?:call|tell)|busy|secret|confidential)\b',
+  '\bpersonal (?:number|account|wallet)\b[^\n]{0,40}\b(?:screenshot|receipt)\b|\b(?:pay|send)\b[^.!?\n]{0,15}\b(?:to|on) (?:his|her|their|my) personal\b',
+  '(?:بطاقات|بطاقة) (?:هدايا|هدية|ايتونز|جوجل بلاي)',
+  '(?:\bupi\b|यूपीआई|\bqr\b)[^।\n]{0,15}(?:पर|मा|में)[^।\n]{0,15}(?:दान|पैसे|पैसा)',
+  '(?:चिनेको|भेटेको|दोस्त)[^\n]{0,80}(?:\bticket\b|टिकट|भेट्न)[^।\n]{0,25}(?:पठाइदेऊ|पठाइदिनु|पठाऊ|भेजो)',
+  '(?:नयाँ नम्बर|नया नंबर|naya number)[^\n]{0,100}(?:पठाइदिनु|पठाइदेऊ|pathaidinu|भेज दो|bhej do)',
 ]
 
 [[rule]]
 name = "account_threat"
 points = 40
 patterns = [
-  '\b(?:account|card|kyc|sim|wallet|service)\b(?:(?!\b(?:request|ticket|order|due|not)\b)[^.!?\n]){0,40}\b(?:block|suspend|expire|close|deactivate|disconnect)(?:d|s|ed)?\b',
+  '\b(?:account|card|kyc|sim|wallet|service)\b(?:(?!\b(?:request|ticket|order|due|not|pack|plan|recharge)\b)[^.!?\n]){0,40}\b(?:block|suspend|expire|close|deactivate|disconnect)(?:d|s|ed)?\b',
   '\b(?:account|page|profile|electricity|power|emirates id|visa|number|line)\b(?:(?!\b(?:request|ticket|order|due|not|maintenance)\b)[^.!?\n]){0,40}\b(?:suspended|blocked|deleted|disabled|locked|restricted|cut|frozen)\b',
   '\b(?:visa|residency|permit|licen[cs]e)\b[^.!?\n]{0,30}\b(?:cancel(?:l?ed)?|revoked)\b[^\n]{0,30}\b(?:if|unless|pay)\b',
   '\b(?:compromised|suspicious (?:transaction|activity|login)|unauthori[sz]ed)\b[^\n]{0,40}\b(?:call|click|reply|verify)\b',
@@ -101,13 +156,24 @@ patterns = [
   '(?:حسابك|بطاقتك|حساب|بطاقة|شريحتك)[^.!?؟\n]{0,30}(?:حظر|إيقاف|ايقاف|سيتم إغلاق|تجميد)',
   '(?:حظر|إيقاف|ايقاف|تجميد|إغلاق)[^.!?؟\n]{0,15}(?:حسابك|بطاقتك|شريحتك|هويتك)',
   '\b(?:khata|sim|card|esewa|khalti)\b[^.!?\n]{0,25}\b(?:banda? (?:hu|hud|hun|bha)|block|band ho)',
+  '\bif (?:you did not|you didn.t|this (?:was not|wasn.t) you)\b[^.!?\n]{0,30}\b(?:call|dial)\b(?![^.!?\n]{0,30}\b(?:back of|official)\b)',
+  '\b(?:charged|renewal|renewed)\b[^\n]{0,60}\bto cancel\b[^.!?\n]{0,15}\b(?:call|dial)\b',
+  '\bkyc\b[^\n]{0,60}\b(?:click|link)\b',
+  'केवाईसी[^\n]{0,60}(?:क्लिक|लिंक)',
+  '\b(?:old|current) (?:one|version|app)\b[^.!?\n]{0,15}\b(?:stops?|will stop) working\b',
+  '\b(?:sim|number|line)\b[^.!?\n]{0,15}\bwill stop working\b',
+  '\b(?:bijli|bijuli|connection)\b[^.!?\n]{0,30}\b(?:kat|kaat|katincha|katinchha|kat jayega)\b',
+  '\b(?:water|light|power|electricity|gas)\b[^.!?\n]{0,25}\bcut\b[^\n]{0,60}\b(?:pay|call|hour|minutes)\b',
+  '(?:जरिवाना|चालान|जुर्माना)[^\n]{0,60}(?:\blink\b|लिंक|रद्द)',
+  '\b(?:facebook|instagram|whatsapp|account)\b[^\n]{0,80}\baccount (?:delete|band|block)\b',
+  '\bpopup\b[^\n]{0,80}\b(?:call|microsoft|virus)\b|\bhackers?\b[^.!?\n]{0,20}\binside\b',
 ]
 
 [[rule]]
 name = "too_good"
 points = 40
 patterns = [
-  '\b(?:you(?: have|.ve)? won|i won|winner|lottery|lucky draw|claim your (?:prize|reward|gift))\b',
+  '\b(?:you(?: have|.ve)? won|i won|winner|claim your (?:prize|reward|gift))\b',
   '\bearn\b[^.!?\n]{0,30}\b(?:daily|per day|a day|every day)\b',
   '\b(?:double (?:it|your)|guaranteed (?:profit|return|income)|(?:zero|no) risk|risk[- ]free)\b',
   '\b\d{2,} ?% (?:profit|return|daily|weekly)',
@@ -115,6 +181,21 @@ patterns = [
   '(?:चिट्ठा पर|उपहार जित|पुरस्कार जित|लॉटरी|इनाम जीत|लकी ड्रा)',
   '(?:ربحت|لقد فزت|فزت ب|جائزة)',
   '\b(?:chittha|chitta)\b[^.!?\n]{0,10}\bpar',
+  '\b(?:part[- ]?time|remote|online) (?:\w+ )?(?:job|work)\b[^\n]{0,60}\b(?:a|per|every) (?:day|hour)\b',
+  '\b(?:refund|rebate|grant|compensation)\b[^\n]{0,80}\bclaim\b',
+  '\b(?:wants?|asked|told|convinced) (?:me|us|him|her) to (?:invest(?! time)|trade|put (?:my|our|his|her) (?:savings|money) (?:in|into))\b',
+  '(?:लाख|रुपैयाँ|नम्बरले)[^।.!?\n]{0,20}जितेको',
+  'घर बैठे[^\n]{0,60}(?:कमाएं|कमाएँ|कमाओ|कमाइए)',
+  '(?:लट्री|लटरी|लोटरी|चिठ्ठा|चिट्ठा)[^।\n]{0,20}(?:पर्यो|पर्‍यो|परेको|परेछ|जित)',
+  '\b(?:lottery|lottry|latri|lotry)\b[^.!?\n]{0,15}\bpar(?:yo|eko|echa|echha)\b',
+  '(?<!fake )\b(?:lottery|lucky draw)\b(?![^\n]{0,40}\b(?:scam|fraud|fake|ticket)\b)',
+  '(?:\bkbc\b|केबीसी|लकी ड्र)[^\n]{0,30}(?:लाख|करोड|lakh)',
+  '\b(?:grant|anudan|yojana)\b[^\n]{0,60}\b(?:mila|approved|charge|fee|bhejiye)\b|(?:योजना|अनुदान)[^\n]{0,60}(?:शुल्क|फीस|चार्ज|लिंक)',
+  '\b\d{1,3} ?(?:%|percent)[^.!?\n]{0,15}\b(?:fix(?:ed)?|guaranteed|return|munafa|profit|every day|daily|a day|per month)\b',
+  '\b(?:group|telegram|whatsapp)\b[^\n]{0,60}\bprofits?\b[^\n]{0,80}\b(?:money|invest|deposit)\b',
+  '\b(?:rating|rate|like|liking|review(?:ing)?)\b[^.!?\n]{0,25}\b(?:hotels?|products?|videos?|restaurants?)\b[^\n]{0,40}\b(?:paid|pay|earn|income)\b',
+  'راتب يومي|(?:استثمار|استثمر)[^\n]{0,40}(?:أرباح|مضمون)',
+  '(?:\bvisa\b|भिसा)[^।\n]{0,20}(?:१००|100) ?%|\bguarantee\b[^.!?\n]{0,30}\b(?:visa|permit|job)\b',
 ]
 
 [[rule]]
@@ -124,6 +205,7 @@ patterns = [
   '\b(?:this is )?my new (?:phone )?number\b',
   '\blost my (?:phone|mobile)\b[^\n]{0,40}\bthis number\b',
   '\bnaya number\b',
+  '\b(?:hi|hello|hey) (?:mom|mum|dad|papa)\b[^\n]{0,20}\bmy phone (?:broke|is broken|is lost|got stolen)\b',
 ]
 
 [[rule]]
@@ -145,4 +227,19 @@ patterns = [
   '\brecover\b[^.!?\n]{0,40}\b(?:lost|scammers?|stolen)\b',
   '\b(?:beneficiary|next of kin|late client|inheritance)\b[^\n]{0,80}\b(?:funds?|claim|million|partner)\b',
   '\b(?:lend|rent|use)\b[^.!?\n]{0,15}\byour bank account\b',
+  '\b(?:computer|device|phone|pc|laptop)\b[^.!?\n]{0,40}\b(?:infected|hacked|virus(?:es)?)\b[^\n]{0,60}\b(?:call|click|tap|download)\b',
+  '\bvirus(?:es)? (?:were |was )?(?:found|detected)\b[^\n]{0,60}\b(?:call|click|tap|download)\b',
+  '\bwrong number\b[^\n]{0,60}\b(?:you seem|what do you do|where are you from|be friends)\b',
+  '\bwarranty\b[^\n]{0,60}\bpress \d\b',
+  '\blink\b[^.!?\n]{0,20}\bclick\b[^.!?\n]{0,25}\bvote\b',
+  '\b(?:phone|mobile|screen)\b[^.!?\n]{0,15}\b(?:froze|frozen|locked|hung)\b[^\n]{0,80}\b(?:deducted|debited|withdrawn|stolen|gone|transferred)\b',
+  '\b(?:automatically|without my (?:permission|knowledge|approval))\b[^.!?\n]{0,20}\b(?:deducted|debited|withdrawn|transferred)\b[^.!?\n]{0,15}\bfrom my (?:esewa|khalti|wallet|bank|account|card)\b(?![^\n]{0,40}\b(?:bill|loan|subscription|emi|rent)\b)',
+  '\b(?:recorded|recording|screenshots?)\b[^\n]{0,60}\b(?:send|share|post|show)\b[^.!?\n]{0,30}\b(?:family|friends|contacts|wife|husband|everyone)\b',
+  '\b(?:video|photo|photos)\b[^\n]{0,120}\bviral\b',
+  '(?:फोटो|भिडियो|वीडियो)[^\n]{0,60}(?:भाइरल|वायरल|पठाइदिन्छु|आफन्त|रिश्तेदार)',
+  '(?:\bbank account\b|बैंक खाता|\bkhata\b)[^।\n]{0,15}(?:भाडामा|किराये|किराए|bhada|kiraya)',
+  '\b(?:rent|borrow|use)\b[^.!?\n]{0,15}\b(?:my|your) (?:bank )?account\b[^\n]{0,60}\b(?:month|commission|percent|pay)\b',
+  '(?:استعادة|لاستعادة|استرداد|لاستعادتها)[^\n]{0,50}(?:رسوم|ادفع)|أموالك المسروقة',
+  '(?:अनाथालय|orphanage|orphans)[^\n]{0,80}(?:दान|donate|\bupi\b)',
+  '\bsame photo\b[^.!?\n]{0,25}\b(?:used|different|other)\b',
 ]

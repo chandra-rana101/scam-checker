@@ -29,6 +29,17 @@
       <textarea id="text" rows="4" maxlength="3000" required></textarea>
       <button class="main">Write a note</button>
     </form>
+    <h2>Teach the app</h2>
+    <p>Paste a message the app got wrong. It learns from it at once, and needs no AI for that. We remove the private details we can find, but please take out names first.</p>
+    <p id="lessons" class="hint"></p>
+    <form id="teach">
+      <label for="example">The message</label>
+      <textarea id="example" rows="4" maxlength="2000" required></textarea>
+      <div class="row">
+        <button value="scam">This is a scam</button>
+        <button value="normal" class="soft">This is normal</button>
+      </div>
+    </form>
     <h2 id="companies-title"></h2>
     <p>Real companies help the app spot copies. Open the website first, and say yes only if it is really theirs. Public lists hold mistakes.</p>
     <button type="button" id="find" class="soft">Look for companies now</button>

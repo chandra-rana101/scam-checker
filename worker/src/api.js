@@ -3,7 +3,7 @@ import { AIError, readWithAI, runModel } from "./ai.js";
 import { followShortLinks, lookUpSites } from "./domains.js";
 import { ANSWER_LANGUAGES, explain } from "./explain.js";
 import { hasReportedLink } from "./reported.js";
-import { companiesInUse, isKnownTrick } from "./notebook.js";
+import { companiesInUse, isKnownTrick, weightsInUse } from "./notebook.js";
 import { review } from "./review.js";
 import { QUESTIONS } from "./rules.js";
 import { check } from "./score.js";
@@ -55,9 +55,10 @@ async function readJSON(request) {
   }
 }
 
-/** One use of the text AI, from the daily limit. */
-const taker = (request, env, counter) => () =>
-  counter.take("text", visitorAddress(request), 1, Number(env.AI_DAILY_LIMIT), Number(env.AI_VISITOR_LIMIT));
+/** One use of the text AI, from the daily limit. Finding scams comes first: everything else stops at a `share` of the limit. */
+const EXTRAS = 0.75;
+const taker = (request, env, counter, share = 1) => () =>
+  counter.take("text", visitorAddress(request), 1, Math.ceil(Number(env.AI_DAILY_LIMIT) * share), Number(env.AI_VISITOR_LIMIT));
 
 /** Checks that what we heard makes sense, before the person uses it. */
 async function understandVoice(request, env, counter) {
@@ -71,7 +72,7 @@ async function understandVoice(request, env, counter) {
   const language = VOICE_LANGUAGES.has(body.language) ? body.language : "en";
   if (!env.AI) return reply({ error: "off" }, 503);
   try {
-    const result = await understand(guesses, language, env, taker(request, env, counter));
+    const result = await understand(guesses, language, env, taker(request, env, counter, EXTRAS));
     writeLog("understood", { clear: result.clear, ms: Date.now() - started });
     return reply({ ...result, otherLanguage: VOICE_LANGUAGES.has(result.otherLanguage) ? result.otherLanguage : null });
   } catch (error) {
@@ -93,7 +94,7 @@ async function explainResult(request, env, counter) {
   if (message.length > MAX_LETTERS) return reply({ error: "too_long" }, 400);
   if (!env.AI) return reply({ error: "off" }, 503);
   try {
-    const result = await explain({ message, signs: signs.slice(0, 20), risk, language }, env, taker(request, env, counter));
+    const result = await explain({ message, signs: signs.slice(0, 20), risk, language }, env, taker(request, env, counter, EXTRAS));
     writeLog("explained", { language, ms: Date.now() - started });
     return reply(result);
   } catch (error) {
@@ -114,14 +115,16 @@ async function checkMessage(request, env, counter) {
   if (!message.trim() && !happened.length) return reply({ error: "empty" }, 400);
 
   const take = taker(request, env, counter);
-  const companies = await companiesInUse(env);
+  const [companies, weights] = await Promise.all([companiesInUse(env), weightsInUse(env)]);
   const result = await check(message, {
     happened,
     companies,
+    weights,
     ...(env.LOOK_UP_SITES === "on" && { follow: followShortLinks, lookUp: (m) => lookUpSites(m, companies) }),
-    askAI: env.AI && (async (m) => {
-      const [answer, knownTrick] = await Promise.all([readWithAI(m, env, take, companies), isKnownTrick(m, env)]);
-      return { ...answer, knownTrick };
+    askAI: env.AI && (async (m, alreadyFound) => {
+      const answer = await readWithAI(m, env, take, companies, alreadyFound);
+      const clear = answer.suspicion === "strong" && answer.tricks.length; // already high risk, so save the allowance
+      return { ...answer, knownTrick: !clear && (await isKnownTrick(m, env, taker(request, env, counter, EXTRAS))) };
     }),
     isReported: env.SAFE_BROWSING_KEY && ((m) => hasReportedLink(m, env.SAFE_BROWSING_KEY)),
   });

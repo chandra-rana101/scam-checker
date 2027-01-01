@@ -29,6 +29,7 @@ async function ask(action, more) {
     }
     if (body.error === "nothing_new") tell("No note was written. The text does not tell how a scam works, or the notebook already has it.");
     else if (body.error === "bad_company") tell("Write a name, and website names such as example.com.np, with commas between them.");
+    else if (body.error === "too_many_alarms") tell("Not used: learning this would make ordinary messages look like scams.");
     else if (!reply.ok) tell("That did not work. Please try again in a minute.");
     else {
       sessionStorage.setItem("review-key", key);
@@ -65,7 +66,8 @@ function companyCard(company) {
   return make("div", { className: "card" }, name, sites, from, make("div", { className: "row" }, save, no));
 }
 
-function draw({ waiting, approved, news, companies }) {
+function draw({ waiting, approved, news, companies, lessons }) {
+  $("lessons").textContent = `Learned so far: ${lessons.lessons}.` + (lessons.refused ? ` Left out because of false alarms: ${lessons.refused}.` : "");
   $("companies-title").textContent = `Companies: ${companies.filter((c) => !c.state).length} waiting, ${companies.filter((c) => c.state).length} in use`;
   $("companies").replaceChildren(...companies.map(companyCard));
   $("login").hidden = true;
@@ -88,6 +90,10 @@ $("login").onsubmit = (event) => {
 $("add").onsubmit = async (event) => {
   event.preventDefault();
   if (await ask("add", { text: $("text").value })) $("text").value = "";
+};
+$("teach").onsubmit = async (event) => {
+  event.preventDefault();
+  if (await ask("teach", { text: $("example").value, scam: event.submitter?.value !== "normal" })) $("example").value = "";
 };
 $("add-company").onsubmit = async (event) => {
   event.preventDefault();

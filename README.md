@@ -69,7 +69,7 @@ npx --prefix ../worker wrangler pages deploy --branch main
 
 The app opens at `https://YOUR-NAME.pages.dev`. Ours is <https://is-this-a-scam.pages.dev>. Put your address in the sharing lines at the top of `worker/public/index.html` too. The preview picture is made from `worker/design/preview.html`. After that, `npm run deploy` in `worker/` is enough. To publish by itself after every merge, open the Worker in the Cloudflare dashboard, then **Settings > Builds > Connect**, and use: branch `main`, root directory `worker`, build command `npm test`, deploy command `npx wrangler deploy`. This repo is set up that way, so every merge into `main` goes live if the tests pass. Changes in `address/` are always published by hand. Anyone with the link can use the app, and their checks use your free allowance.
 
-Voice recordings and text checks share Cloudflare's free 10,000 AI units a day, also when you test on your computer. The limits in `worker/wrangler.jsonc` are chosen to stay below that: 160 AI text requests and one hour of recordings a day. One check uses up to three requests: understanding speech, finding tricks, and writing advice. When they run out, the fixed rules still answer.
+Voice recordings and text checks share Cloudflare's free 10,000 AI units a day, also when you test on your computer. The limits in `worker/wrangler.jsonc` are chosen to stay below that: 120 AI text requests and 40 minutes of recordings a day. One check uses up to four requests: understanding speech, finding tricks, comparing with approved notes, and writing advice. The last quarter is kept for finding tricks only. When they run out, the fixed rules still answer.
 
 ## Change the rules, brands or wording
 
@@ -100,7 +100,8 @@ message ─┬─ rules       finds tricks: asks for a code, rushes you, asks fo
 - It looks for **tricks**, not exact messages.
 - With AI on, `ai` finds tricks in many languages. The answers come from fixed texts in `data/languages/`. Other languages get an English answer.
 - It lists **real** brand websites in `data/brands.toml`. A link that uses a brand's name but is not on the list gets a warning.
-- The AI can add warning signs but never remove them. If it fails, the fixed rules still answer.
+- The AI can add warning signs but never remove them. If it fails, the fixed rules still answer. They miss most new scams, so if they find nothing, the result is "Could not check".
+- The AI lists tricks and also judges the whole message, using what the rules and link checks found. Its question is in `data/ai_question.txt`.
 - It reads links but **never opens them**.
 - With a Google key, the Cloudflare app also asks Google Safe Browsing if a link is already reported.
 
@@ -114,7 +115,9 @@ The files have the same names in `worker/src/` and `app/checker/`.
 
 **Official websites** start with `data/brands.toml`. Once a week the app looks for more companies in the public lists in `data/sources.toml` and suggests them at `/review.html`. The owner approves each one, because public lists contain mistakes and even copies. The Python version does not have these checks.
 
-**Learning about new scams.** Once a day the app reads the public news feeds in `data/sources.toml` (titles and short summaries only). The AI drafts short notes about new tricks. **Nothing is used until the owner approves it** at `/review.html`, where the owner can also paste a warning or remove a note. When a message is the same trick as an approved note, the app adds the reason "Matches a scam that was reported recently". Notes can only add a warning. The AI model itself is not trained. To turn the page on, make a long random key and store it with `npx wrangler secret put REVIEW_KEY` (at least 20 characters). For your own computer, put it in `worker/.env`.
+**Learning about new scams.** Once a day the app reads the public news feeds in `data/sources.toml` (titles and short summaries only). The AI drafts short notes about new tricks. **Nothing is used until the owner approves it** at `/review.html`, where the owner can also paste a warning or remove a note. When a message is the same trick as an approved note, the app adds the reason "Matches a scam that was reported recently". Notes can only add a warning. The big AI model itself is not trained. To turn the page on, make a long random key and store it with `npx wrangler secret put REVIEW_KEY` (at least 20 characters). For your own computer, put it in `worker/.env`.
+
+**Our own small model** helps when the AI does not answer. It runs inside the app, costs nothing and has no daily limit. It learned from made-up messages in `data/examples.json` and `data/try_messages.toml`, and it learns from the owner at `/review.html` in two ways. When a note is approved, the AI writes practice messages for it once (if the AI has run out, the daily job tries again). The owner can also paste a message the app got wrong and say "scam" or "normal", which needs no AI. A lesson that would make ordinary messages look like scams is left out. Examples are saved after removing the private details we can find, so take out names first. Messages from visitors are never used. The code is in `worker/src/learned.js`. The Python version does not have it.
 
 **The answer** comes in the person's own language, with a button to switch it to English, in writing and read aloud. If they spoke, it is read aloud by itself. Reading aloud needs a voice for that language on the device. Nepali uses a Hindi voice if there is no Nepali one.
 
@@ -146,6 +149,17 @@ Checked again on 31 December 2026 with the Cloudflare app, on 32 new messages wr
 | Normal messages with no warning | 16 of 16 | 16 of 16 |
 
 The rules were improved after the "rules only" test, so it cannot be repeated with the same messages. These are still made up. Recorded voice was only tested with computer voices in English and Spanish. Live voice was only tested with a pretend speech service.
+
+Checked on 1 January 2027 **without AI**, on messages that were not used for the rules or the model:
+
+| | Older rules | New rules | New rules + our own model |
+|---|---|---|---|
+| Scams that got a warning, 60 written by another AI | 27 | 29 | 50 |
+| Normal messages with a false alarm, of 30 | 2 | 2 | 3 |
+| Scams that got a warning, 15 harder ones | 0 | 5 | 8 |
+| Normal messages with a false alarm, of 15 | 0 | 0 | 1 |
+
+These are made up, and the same kind of AI wrote the practice messages, so real messages will be harder. On look-alike practice messages it warned about 6 of 10 scams. The stricter AI question has not been measured with the real AI yet: run `compare.py` for that.
 
 ## Not built yet
 

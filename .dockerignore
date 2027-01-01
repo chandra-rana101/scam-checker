@@ -5,3 +5,5 @@
 !data
 **/__pycache__
 data/try_messages.toml
+data/try_ai_messages.toml
+data/examples.json

@@ -1,6 +1,6 @@
 // The AI understands messages the fixed rules miss.
 // It can only ADD warning signs. It never lowers the risk.
-import { INSTRUCTIONS } from "./instructions.js";
+import { INSTRUCTIONS } from "./data.js";
 import { officialHosts } from "./links.js";
 import { clean } from "./privacy.js";
 import { POINTS } from "./rules.js";
@@ -56,10 +56,10 @@ export async function askJSON(env, instructions, content, take, size = 1000, ms 
   }
 }
 
-export async function readWithAI(message, env, take, companies = []) {
+export async function readWithAI(message, env, take, companies = [], alreadyFound = []) {
   let content;
   try {
-    content = JSON.stringify({ message: clean(message), official_websites: officialHosts(message, companies) });
+    content = JSON.stringify({ message: clean(message), official_websites: officialHosts(message, companies), already_found: alreadyFound });
   } catch {
     throw new AIError("not_sent"); // cleaning failed: send nothing
   }
@@ -68,6 +68,7 @@ export async function readWithAI(message, env, take, companies = []) {
   if (answer.understood !== true || !Array.isArray(answer.tricks)) throw new AIError("no_answer");
   return {
     tricks: [...new Set(answer.tricks.filter((name) => typeof name === "string" && Object.hasOwn(POINTS, name)))],
+    suspicion: ["some", "strong"].includes(answer.suspicion) ? answer.suspicion : "none",
     language: typeof answer.language === "string" ? answer.language.slice(0, 2).toLowerCase() : null,
   };
 }

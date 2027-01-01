@@ -22,9 +22,13 @@ def check(message, happened=(), use_ai=False, visitor=None):
             ai_status = "not_needed"  # saves money
         else:
             try:
-                tricks, language = ai.read(message, visitor)
+                tricks, language, suspicion = ai.read(message, visitor, found)
                 for name in tricks:
                     found.setdefault(name, ai.TRICKS[name])  # AI only adds, never removes
+                # The AI's view of the whole message. HIGH RISK also needs a named sign
+                least = HIGH if suspicion == "strong" and found else CAREFUL if suspicion != "none" else 0
+                if sum(found.values()) < least:
+                    found["ai_suspicious"] = least - sum(found.values())
                 ai_status = "used"
             except ai.AIError as error:
                 ai_status = str(error)
@@ -34,7 +38,8 @@ def check(message, happened=(), use_ai=False, visitor=None):
         risk = "HIGH RISK"
     elif score >= CAREFUL:
         risk = "BE CAREFUL"
-    elif not text.strip() or ai_status == "not_understood" or (ai_status != "used" and not understands(text)):
+    # The rules miss many scams, so if the AI should have read it but did not, finding nothing means little
+    elif not text.strip() or ai_status not in ("used", "off", "not_needed") or (ai_status != "used" and not understands(text)):
         risk = "COULD NOT CHECK"
     else:
         risk = "NO WARNING SIGNS FOUND"  # never "SAFE": we can miss things
