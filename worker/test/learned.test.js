@@ -55,10 +55,16 @@ test("an approved note teaches the model, waits if the AI is off, and can be tak
   await book.draft([{ title: "paint", summary: "scam", source: "News", link: "" }]);
   const [{ id }] = book.list().waiting;
   env.answer = null;
+  const run = env.AI.run;
+  env.AI.run = async () => { throw new Error("4006: daily free allocation"); }; // no AI at all
   await book.approve(id, "Men at the door collect money for painting house numbers."); // works although no examples could be written
-  assert.equal(book.model(), null);
+  assert.deepEqual([book.model(), book.list().approved.length, book.list().approved[0].learned], [null, 1, 0]);
+  await book.teachMissing();
+  env.AI.run = run;
   env.answer = { scam: [TRICK, TRICK + " today", "Every gate needs a painted house number, give the man 900 for paint at the door"], normal: ["We painted our gate green this weekend and it looks good", "The house number on our gate fell off, I will fix it on Saturday", "Please buy paint for the door on your way home"] };
   await book.teachMissing();
+  assert.equal(book.list().approved[0].learned, 1);
+  assert.deepEqual(book.match([1, 0]).length, 1); // and its meaning is known now
   const taught = weights(book);
   assert.ok(looksLikeScam(ALIKE, taught));
   assert.ok(!looksLikeScam("My brother painted the gate and the front door this morning", taught));

@@ -13,6 +13,14 @@ function tell(text) {
   $("message").textContent = text;
 }
 
+/** Says what happened, because the card that was tapped moves or disappears. */
+function done(action, more, { approved }) {
+  if (action === "remove") return "Deleted.";
+  if (action === "teach") return "Learned.";
+  if (action !== "approve") return "";
+  return approved.find((n) => n.id === more.id)?.learned ? "Approved, and the app has learned it." : "Approved. The AI is not available now, so the app will learn it later by itself.";
+}
+
 async function ask(action, more) {
   if (busy) return false;
   busy = true;
@@ -33,8 +41,8 @@ async function ask(action, more) {
     else if (!reply.ok) tell("That did not work. Please try again in a minute.");
     else {
       sessionStorage.setItem("review-key", key);
-      tell("");
       draw(body);
+      tell(done(action, more, body));
       return true;
     }
   } catch {
@@ -50,6 +58,7 @@ function card(note) {
   text.setAttribute("aria-label", "Note");
   const from = make("p", { className: "hint" }, `${note.source}, ${new Date(note.added).toLocaleDateString()} `);
   if (note.link.startsWith("https://")) from.append(make("a", { href: note.link, target: "_blank", rel: "noreferrer", textContent: "Read the source" }));
+  if (note.approved) from.append(note.learned ? " Learned." : " Waiting for the AI, then the app learns it by itself.");
   const buttons = make("div", { className: "row" });
   if (!note.approved) buttons.append(make("button", { type: "button", textContent: "Yes, use it", onclick: () => ask("approve", { id: note.id, text: text.value }) }));
   buttons.append(make("button", { type: "button", className: "soft", textContent: note.approved ? "Stop using it" : "No, delete it", onclick: () => ask("remove", { id: note.id }) }));

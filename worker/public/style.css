@@ -63,3 +63,6 @@ summary { padding: 8px 0; font-weight: 650; cursor: pointer; }
 #card.be h2 { color: var(--amber); }
 #situation { font-size: 18px; }
 input + input { margin-top: 8px; }
+
+/* The owner's page: what just happened stays in view on a long page */
+.stay { position: sticky; top: 8px; z-index: 2; box-shadow: 0 2px 12px rgb(0 0 0 / .25); }
