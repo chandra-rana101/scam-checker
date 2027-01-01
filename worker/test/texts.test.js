@@ -4,7 +4,7 @@ import test from "node:test";
 import { POINTS, QUESTIONS } from "../src/rules.js";
 
 const { languages, countries, questions } = JSON.parse(readFileSync(new URL("../public/texts.json", import.meta.url), "utf8"));
-const LINK_SIGNS = ["copied_brand", "broken_link", "hidden_address", "ip_address", "fake_letters", "short_link", "unknown_link", "reported_link", "known_trick", "looks_like", "hidden_link", "new_website", "no_website"];
+const LINK_SIGNS = ["copied_brand", "broken_link", "hidden_address", "ip_address", "fake_letters", "short_link", "unknown_link", "reported_link", "known_trick", "ai_suspicious", "learned", "looks_like", "hidden_link", "new_website", "no_website"];
 
 test("every language is complete", () => {
   const english = languages.en;
@@ -25,7 +25,7 @@ test("the page only uses texts that exist", () => {
 });
 
 test("the AI is asked the same question in both apps", async () => {
-  const { INSTRUCTIONS } = await import("../src/instructions.js");
+  const { INSTRUCTIONS } = await import("../src/data.js");
   for (const name of Object.keys(POINTS)) assert.ok(INSTRUCTIONS.includes(`- ${name}:`), name);
 });
 

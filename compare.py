@@ -19,6 +19,9 @@ def is_correct(group, risk):
     return risk == "NO WARNING SIGNS FOUND"  # "could not check" is not a correct answer
 
 
+with open("data/try_ai_messages.toml", "rb") as file:
+    groups |= tomllib.load(file)  # the rules alone miss these
+
 if len(sys.argv) > 1:  # for example: compare.py third_set
     groups = {name: messages for name, messages in groups.items() if name.endswith(sys.argv[1])}
 

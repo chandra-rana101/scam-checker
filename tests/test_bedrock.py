@@ -26,7 +26,7 @@ def test_bedrock_finds_a_trick(bedrock):
         {"output": {"message": {"role": "assistant", "content": content}}, "stopReason": "end_turn",
          "usage": {"inputTokens": 1, "outputTokens": 1, "totalTokens": 2}, "metrics": {"latencyMs": 1}},
         {"modelId": "pretend", "system": ANY, "inferenceConfig": ANY,
-         "messages": [{"role": "user", "content": [{"text": '{"message": "Call [PHONE]", "official_websites": []}'}]}]},
+         "messages": [{"role": "user", "content": [{"text": '{"message": "Call [PHONE]", "official_websites": [], "already_found": []}'}]}]},
     )
     result = check("Call 9800000000", use_ai=True)
     assert result["risk"] == "HIGH RISK" and result["language"] == "ne"

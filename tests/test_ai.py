@@ -67,6 +67,12 @@ def test_ai_cannot_lower_the_risk(server):
     assert check("Please transfer money", use_ai=True)["risk"] == "BE CAREFUL"
 
 
+def test_ai_judges_the_whole_message(server):
+    for suspicion, tricks, risk in (("some", "", "BE CAREFUL"), ("strong", "", "BE CAREFUL"), ("strong", '"too_good"', "HIGH RISK"), ("odd", "", "NO WARNING SIGNS FOUND")):
+        server.answer = '{"understood": true, "tricks": [%s], "suspicion": "%s"}' % (tricks, suspicion)
+        assert check(UNCLEAR, use_ai=True)["risk"] == risk
+
+
 def test_unknown_names_are_ignored(server):
     server.answer = '{"understood": true, "tricks": ["<b>safe</b>", 5, null]}'
     assert check(UNCLEAR, use_ai=True)["signs"] == []
@@ -96,7 +102,8 @@ def test_other_languages(server):
 def test_daily_limit(server, monkeypatch):
     monkeypatch.setenv("AI_DAILY_LIMIT", "1")
     assert check(UNCLEAR, use_ai=True)["ai"] == "used"
-    assert check(UNCLEAR, use_ai=True)["ai"] == "daily_limit"
+    late = check(UNCLEAR, use_ai=True)
+    assert (late["ai"], late["risk"]) == ("daily_limit", "COULD NOT CHECK")  # never "no warning signs" without the AI
     assert len(server.seen) == 1
 
 

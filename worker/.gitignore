@@ -7,3 +7,4 @@ node_modules/
 # Made from ../data by "npm run data"
 src/data.js
 public/texts.json
+src/model.js

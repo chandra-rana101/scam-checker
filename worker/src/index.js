@@ -36,6 +36,9 @@ export class Notes extends DurableObject {
   list() { return this.book.list(); }
   approve(id, note) { return this.book.approve(id, note); }
   remove(id) { return this.book.remove(id); }
+  teachOne(message, scam) { return this.book.teachOne(message, scam); }
+  teachMissing() { return this.book.teachMissing(); }
+  model() { return this.book.model(); }
   match(vector) { return this.book.match(vector); }
 }
 
@@ -47,6 +50,7 @@ export default {
   async scheduled(event, env) {
     await notebook(env).readCompanies(false);
     const { looked, added, failed } = await notebook(env).readNews();
+    await notebook(env).teachMissing();
     console.log(JSON.stringify({ event: "news", looked, added, failed: failed.length }));
   },
 };

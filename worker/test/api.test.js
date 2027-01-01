@@ -47,6 +47,25 @@ test("AI adds a warning and tells the language", async () => {
   assert.deepEqual([result.risk, result.ai, result.language], ["BE CAREFUL", "used", "ne"]);
 });
 
+test("the AI judges the whole message, and sees what the fixed checks found", async () => {
+  const judged = (suspicion, ...tricks) => setup(says(JSON.stringify({ understood: true, language: "en", tricks, suspicion })));
+  const result = async (app, message = UNCLEAR) => { const r = await app.ask(message); return [r.risk, ...r.signs]; };
+  assert.deepEqual(await result(judged("some")), ["BE CAREFUL", "ai_suspicious"]);
+  assert.deepEqual(await result(judged("strong")), ["BE CAREFUL", "ai_suspicious"]); // high risk needs a named sign
+  assert.deepEqual(await result(judged("strong", "too_good")), ["HIGH RISK", "too_good", "ai_suspicious"]);
+  for (const odd of ["none", "certain", null]) assert.deepEqual(await result(judged(odd)), ["NO WARNING SIGNS FOUND"]);
+  const app = judged("none");
+  assert.equal((await app.ask("Please transfer money")).risk, "BE CAREFUL");
+  assert.deepEqual(JSON.parse(app.calls[0].input.messages[1].content).already_found, ["asks_for_money"]);
+});
+
+test("the last part of the daily limit is kept for finding scams", async () => {
+  const app = setup(found(), { AI_DAILY_LIMIT: 4 });
+  for (let i = 0; i < 3; i++) await app.ask(UNCLEAR);
+  assert.equal((await advise(app)).error, "daily_limit");
+  assert.equal((await app.ask(UNCLEAR)).ai, "used");
+});
+
 test("AI cannot lower the risk, and unknown names are ignored", async () => {
   assert.equal((await setup(found()).ask("Please transfer money")).risk, "BE CAREFUL");
   assert.deepEqual((await setup(found("<b>safe</b>", 5, null, "constructor")).ask(UNCLEAR)).signs, []);
@@ -80,7 +99,8 @@ test("bad AI answers fall back to the rules", async () => {
 test("daily and visitor limits", async () => {
   const daily = setup(found(), { AI_DAILY_LIMIT: 1 });
   assert.equal((await daily.ask(UNCLEAR)).ai, "used");
-  assert.equal((await daily.ask(UNCLEAR)).ai, "daily_limit");
+  const late = await daily.ask(UNCLEAR);
+  assert.deepEqual([late.ai, late.risk], ["daily_limit", "COULD NOT CHECK"]); // never "no warning signs" without the AI
   const visitor = setup(found(), { AI_VISITOR_LIMIT: 1 });
   await visitor.ask(UNCLEAR);
   assert.equal((await visitor.ask(UNCLEAR)).ai, "visitor_limit");
