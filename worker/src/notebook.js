@@ -35,7 +35,7 @@ letters, 2 in Hindi, 1 in Arabic. Half are what the scammer writes, half are a p
 - normal: 8 ordinary messages on the SAME topic and in the same languages where nobody is cheating.
 Never write links, phone numbers or names of private people.
 Reply with JSON only: {"scam": ["..."], "normal": ["..."]}`;
-const LESSONS_A_DAY = 3; // each is one AI request
+const LESSONS_A_DAY = 5; // each is one AI request
 
 /** Returns the numbers that stand for the meaning of each text, in any language. */
 export async function meanings(texts, env) {
@@ -155,24 +155,35 @@ export class Notebook {
 
   /** What the owner sees. */
   list() {
-    const notes = this.rows("SELECT id, note, source, link, added, approved FROM notes ORDER BY approved, id DESC");
+    const notes = this.rows("SELECT id, note, source, link, added, approved, id IN (SELECT note FROM examples) AS learned FROM notes ORDER BY approved, id DESC");
     const news = this.rows("SELECT value FROM facts WHERE name = 'news'")[0];
     const companies = this.rows("SELECT id, name, sites, source, state FROM companies WHERE state >= 0 ORDER BY state, name");
     const lessons = this.rows("SELECT value FROM facts WHERE name = 'lessons'")[0];
     return { lessons: lessons ? JSON.parse(lessons.value) : { lessons: 0, refused: 0 }, companies, waiting: notes.filter((n) => !n.approved), approved: notes.filter((n) => n.approved), news: news ? JSON.parse(news.value) : null };
   }
 
-  /** Approves a note, with the owner's own wording. */
+  /** Approves a note, with the owner's own wording. Works without the AI: the daily job then does the AI's part. */
   async approve(id, note) {
     if (this.count(1) >= MAX_APPROVED) throw new Error("full");
-    const [vector] = await meanings([note], this.env);
-    this.sql.exec("UPDATE notes SET note = ?, meaning = ?, approved = 1 WHERE id = ?", note, JSON.stringify(vector), id);
-    await this.teach(id, note).catch(() => {}); // the daily job tries again
+    this.sql.exec("UPDATE notes SET note = ?, meaning = NULL, approved = 1 WHERE id = ?", note, id);
+    if (await this.findMeaning(id, note)) await this.teach(id, note).catch(() => {});
   }
   remove(id) {
     this.sql.exec("DELETE FROM notes WHERE id = ?", id);
+    if (!this.rows("SELECT 1 FROM examples WHERE note = ? LIMIT 1", id).length) return; // nothing to unlearn
     this.sql.exec("DELETE FROM examples WHERE note = ?", id);
     this.relearn();
+  }
+
+  /** Returns false if the AI did not answer. */
+  async findMeaning(id, note) {
+    try {
+      const [vector] = await meanings([note], this.env);
+      this.sql.exec("UPDATE notes SET meaning = ? WHERE id = ? AND note = ?", JSON.stringify(vector), id, note);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** The AI writes practice messages for an approved note once. After that our own model knows the trick without the AI. */
@@ -188,6 +199,8 @@ export class Notebook {
   }
   /** Teaches approved notes that have no examples yet. */
   async teachMissing() {
+    for (const { id, note } of this.rows("SELECT id, note FROM notes WHERE approved = 1 AND meaning IS NULL LIMIT 20"))
+      if (!(await this.findMeaning(id, note))) return; // the AI is off, so try again tomorrow
     for (const { id, note } of this.rows("SELECT id, note FROM notes WHERE approved = 1 AND id NOT IN (SELECT note FROM examples WHERE note IS NOT NULL) ORDER BY id DESC LIMIT ?", LESSONS_A_DAY))
       await this.teach(id, note).catch(() => {});
   }
